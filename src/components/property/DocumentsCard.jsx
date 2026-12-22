@@ -5,6 +5,7 @@ import { updateProperty } from "../../services/storage";
 import {
   addFile,
   formatBytes,
+  getAllFileRecords,
   openFile,
   removeFile,
   shareFile,
@@ -18,6 +19,9 @@ import {
   formatDate,
   getDocuments,
 } from "../../utils/documents";
+import usePlan from "../../hooks/usePlan";
+import UpgradeNotice from "../plans/UpgradeNotice";
+import { cheapestPlanAllowing, formatLimit } from "../../data/plans";
 
 /*
  * Documents — the files themselves (kept on this device) plus, for each
@@ -378,6 +382,9 @@ export default function DocumentsCard({ property, onSaved }) {
   const pickerType = useRef("other");
   const input = useRef(null);
   const { files, ready, error } = useFiles(property.id);
+  const { plan, limit } = usePlan();
+  // Set when the plan's file limit stopped some or all of the chosen files.
+  const [limitNotice, setLimitNotice] = useState(null);
 
   function update(typeId, patch) {
     const next = { ...docs, [typeId]: { ...(docs[typeId] || {}), ...patch } };
@@ -392,14 +399,34 @@ export default function DocumentsCard({ property, onSaved }) {
     input.current?.click();
   }
 
-  function chosen(event) {
-    const list = Array.from(event.target.files || []);
+  async function chosen(event) {
+    let list = Array.from(event.target.files || []);
     event.target.value = "";
     if (!list.length) return;
+    const typeId = pickerType.current;
+    setLimitNotice(null);
+
+    // Plan limit on files across all properties: keep what fits, say what didn't.
+    const max = limit("documents");
+    if (Number.isFinite(max)) {
+      let total;
+      try {
+        total = (await getAllFileRecords()).length;
+      } catch {
+        total = 0;
+      }
+      const room = Math.max(0, max - total);
+      if (list.length > room) {
+        setLimitNotice({ needed: total + list.length, skipped: list.length - room });
+        if (room === 0) return;
+        list = list.slice(0, room);
+      }
+    }
+
     setPending({
       files: list,
-      docType: pickerType.current,
-      year: documentType(pickerType.current).yearly ? String(new Date().getFullYear()) : "",
+      docType: typeId,
+      year: documentType(typeId).yearly ? String(new Date().getFullYear()) : "",
       note: "",
     });
   }
@@ -433,6 +460,16 @@ export default function DocumentsCard({ property, onSaved }) {
         </p>
       )}
       {notice && <p style={{ fontSize: 13, margin: "8px 0 0", color: "var(--color-success)" }}>{notice}</p>}
+      {limitNotice && (
+        <UpgradeNotice
+          title={`The ${plan.name} plan keeps up to ${formatLimit(limit("documents"), "documents")}`}
+          planName={cheapestPlanAllowing("documents", limitNotice.needed).name}
+          style={{ marginTop: 12 }}
+        >
+          {limitNotice.skipped === 1 ? "1 file wasn't" : `${limitNotice.skipped} files weren't`} added. Every file
+          already saved stays here.
+        </UpgradeNotice>
+      )}
 
       <input
         ref={input}

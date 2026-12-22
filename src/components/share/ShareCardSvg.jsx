@@ -128,7 +128,7 @@ function Skyline({ series, theme, top, height }) {
 }
 
 const ShareCardSvg = forwardRef(function ShareCardSvg(
-  { data, hero = "return", themeId = "dusk", hideAmounts = false, showNames = true, dateLabel, fontCss = "" },
+  { data, hero = "return", themeId = "dusk", hideAmounts = false, showNames = true, showMark = true, dateLabel, fontCss = "" },
   ref
 ) {
   const theme = THEMES[themeId] || THEMES.dusk;
@@ -274,7 +274,7 @@ const ShareCardSvg = forwardRef(function ShareCardSvg(
         {names}
       </text>
       <text x={PAD} y={1288} fontSize={22} fill={theme.muted}>
-        {footnote ? `${footnote}. ` : ""}Tracked with Aequitas
+        {[footnote ? `${footnote}.` : "", showMark ? "Tracked with Aequitas" : ""].filter(Boolean).join(" ")}
       </text>
     </svg>
   );

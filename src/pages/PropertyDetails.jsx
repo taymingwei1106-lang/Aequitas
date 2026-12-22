@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import {
   getProperty,
@@ -27,70 +27,158 @@ import PropertyTimeline from "../components/property/PropertyTimeline";
 import DocumentsCard from "../components/property/DocumentsCard";
 import YearlyBillsCard from "../components/property/YearlyBillsCard";
 import TenantCard from "../components/property/TenantCard";
+import RentCheckCard from "../components/property/RentCheckCard";
 import { removeFilesForProperty } from "../services/fileStore";
 import FreshnessBadge from "../components/FreshnessBadge";
 import { getFreshness } from "../utils/freshnessEngine";
 import PerformanceTrendCard from "../components/property/PerformanceTrendCard";
 import LoanCard from "../components/property/LoanCard";
+import useFiles from "../hooks/useFiles";
+import usePlan from "../hooks/usePlan";
+import { generatePortfolioAttention } from "../utils/portfolioAttention";
+import { getCompleteness } from "../utils/completenessEngine";
+import { getPropertyEvents } from "../utils/propertyEvents";
+import { getBillsForYear } from "../utils/yearlyBills";
+import { getCurrentTenancy } from "../utils/tenancies";
+import { analyseRent } from "../utils/rentCheck";
+import { formatDate } from "../utils/documents";
 
-const tabs = [
-  {
-    id: "overview",
-    label: "Overview",
-    description: "Understand",
-  },
-  {
-    id: "monthly",
-    label: "Monthly",
-    description: "Record",
-  },
-  {
-    id: "intelligence",
-    label: "Intelligence",
-    description: "Investigate",
-  },
-  {
-    id: "advisor",
-    label: "Advisor",
-    description: "Interpret",
-  },
+/*
+ * Property page: a home with the next step, the key figures and a tile for
+ * each part of the property. Each tile opens that part on its own (?view=…),
+ * so no page carries every card at once. The phone's back button returns
+ * to the property home.
+ *
+ * Older links keep working: ?tab=monthly, ?tab=intelligence, ?tab=advisor
+ * and anchors such as #tenant, #documents, #yearly-bills and #checkin open
+ * the matching part.
+ */
+
+const SECTIONS = [
+  { id: "checkins", icon: "📝", label: "Check-ins", title: "Monthly check-in", intro: "Record what actually happened this month." },
+  { id: "tenant", icon: "🔑", label: "Tenant", title: "Tenant and deposits", intro: "Who is renting, the tenancy dates and the deposits you hold." },
+  { id: "rent", icon: "🏷️", label: "Rent check", title: "Rent check", intro: "How your rent compares with similar units listed in the project." },
+  { id: "bills", icon: "🧾", label: "Bills", title: "Quit rent and assessment tax", intro: "Yearly bills, marked paid for your tax summary." },
+  { id: "documents", icon: "📁", label: "Documents", title: "Documents", intro: "SPA, loan papers, tenancy agreement and receipts, kept on this device." },
+  { id: "loan", icon: "🏦", label: "Loan", title: "Loan", intro: "Your balance, rate and how the loan is being repaid." },
+  { id: "performance", icon: "📈", label: "Performance", title: "Performance", intro: "What is changing month to month, and where the property is heading." },
+  { id: "costs", icon: "🏗️", label: "Costs", title: "Costs", intro: "What the property cost, how it was paid for, and its monthly expenses." },
+  { id: "advisor", icon: "🧠", label: "Advisor", title: "Aequitas Advisor", intro: "What the recent data may mean, and what could change the picture." },
+  { id: "timeline", icon: "📅", label: "Timeline", title: "Timeline", intro: "What is coming up and what has happened." },
+  { id: "report", icon: "📄", label: "Report", title: "Property report", intro: "", link: true },
+  { id: "details", icon: "⚙️", label: "Details", title: "Property details", intro: "What is filled in, and editing or deleting the property." },
 ];
+const SECTION_IDS = SECTIONS.map((s) => s.id);
+
+const HASH_VIEWS = {
+  checkin: "checkins",
+  tenant: "tenant",
+  documents: "documents",
+  "yearly-bills": "bills",
+  "rent-check": "rent",
+};
+const TAB_VIEWS = { monthly: "checkins", intelligence: "performance", advisor: "advisor" };
+
+function resolveView(searchParams, hash) {
+  if (HASH_VIEWS[hash]) return HASH_VIEWS[hash];
+  const view = searchParams.get("view");
+  if (SECTION_IDS.includes(view) && view !== "report") return view;
+  return TAB_VIEWS[searchParams.get("tab")] || null;
+}
+
+const shortRM = (value) => {
+  const n = Number(value) || 0;
+  if (n >= 1000000) return `RM ${(n / 1000000).toFixed(n >= 10000000 ? 0 : 1)}m`;
+  if (n >= 1000) return `RM ${Math.round(n / 1000)}k`;
+  return formatRM(n);
+};
+
+const capitalise = (text) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : text);
+
+const RENT_STATUS = { below: "Below", inline: "In line", above: "Above" };
+
+function SectionTile({ section, status, alert, onOpen, to }) {
+  const body = (
+    <>
+      <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>
+        {section.icon}
+      </span>
+      <span style={{ fontWeight: 700, fontSize: 14 }}>{section.label}</span>
+      <span
+        style={{
+          fontSize: 12,
+          color: alert ? "var(--color-warning)" : "var(--color-text-secondary)",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+        }}
+      >
+        {status}
+      </span>
+    </>
+  );
+  return to ? (
+    <Link to={to} className="property-tile">
+      {body}
+    </Link>
+  ) : (
+    <button type="button" className="property-tile" onClick={onOpen}>
+      {body}
+    </button>
+  );
+}
 
 export default function PropertyDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { can } = usePlan();
 
   const [property, setProperty] = useState(() => getProperty(id));
-  // Allow links such as /property/123?tab=monthly to open a specific tab.
   const [searchParams] = useSearchParams();
-  const requestedTab = ["overview", "monthly", "intelligence", "advisor"].includes(
-    searchParams.get("tab")
-  )
-    ? searchParams.get("tab")
-    : "overview";
-  const [activeTab, setActiveTab] = useState(requestedTab);
+  const view = resolveView(searchParams, location.hash.slice(1));
   const [reconcileDismissed, setReconcileDismissed] = useState(false);
   const justAdded = searchParams.get("added") === "1";
-
-  // Links such as ?tab=monthly#documents, #tenant or #yearly-bills scroll to that section.
-  useEffect(() => {
-    const target = window.location.hash.slice(1);
-    if (activeTab !== "monthly" || !["documents", "yearly-bills", "tenant", "checkin"].includes(target)) return;
-    const timer = setTimeout(() => {
-      document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 150);
-    return () => clearTimeout(timer);
-  }, [activeTab]);
+  const { files } = useFiles(property?.id);
 
   useEffect(() => {
     setProperty(getProperty(id));
   }, [id]);
 
+  // Each part opens at the top of the page.
   useEffect(() => {
-    setActiveTab(requestedTab);
-    // Reset only when moving to a different property.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+    window.scrollTo(0, 0);
+  }, [view, id]);
+
+  const home = useMemo(() => {
+    if (!property) return null;
+    const name = property.projectName || "Unnamed property";
+    const homeLink = `/property/${property.id}`;
+    const completeness = getCompleteness(property);
+    const attention = generatePortfolioAttention([property]).map((item) => ({
+      title: capitalise(item.title.replace(`${name}: `, "")),
+      message: item.message,
+      emoji: item.emoji,
+      // The loan check has no page of its own in the attention list; send it to Loan.
+      link: item.link === homeLink ? `${homeLink}?view=loan` : item.link,
+    }));
+    const extra = completeness.missing
+      .filter((item) => item.key !== "checkin")
+      .map((item) => ({ title: item.label, message: item.why, emoji: "➕", link: item.to }));
+    const { upcoming } = getPropertyEvents(property);
+    const year = new Date().getFullYear();
+    const billsToMark = getBillsForYear(property, year).filter((b) => b.status === "not-marked" || b.status === "due-soon");
+    return {
+      todo: [...attention, ...extra],
+      completeness,
+      next: upcoming[0] || null,
+      billsToMark,
+      freshness: getFreshness(property),
+      tenancy: getCurrentTenancy(property),
+      rent: analyseRent(property),
+      checkinCount: getMonthlyCheckins(property.id).length,
+    };
+  }, [property]);
 
   if (!property) {
     return (
@@ -102,6 +190,10 @@ export default function PropertyDetails() {
   }
 
   const analytics = calculatePropertyAnalytics(property);
+  const name = property.projectName || "Unnamed Property";
+  const base = `/property/${id}`;
+  const openView = (sectionId) => navigate(`${base}?view=${sectionId}`);
+  const section = SECTIONS.find((s) => s.id === view);
 
   /*
    * Surface (never silently fix) a difference between the property record
@@ -149,442 +241,361 @@ export default function PropertyDetails() {
     setProperty(getProperty(id));
   }
 
+  const reconcileBanner = (loanMismatch || valueMismatch) && !reconcileDismissed && (
+    <section
+      role="status"
+      style={{
+        marginTop: 20,
+        padding: 16,
+        borderRadius: 14,
+        border: "1px solid var(--color-warning-border)",
+        background: "rgba(245,158,11,0.08)",
+      }}
+    >
+      <strong>Property record differs from the latest check-in</strong>
+      <ul className="page-subtitle" style={{ margin: "8px 0 0", paddingLeft: 20, lineHeight: 1.6 }}>
+        {loanMismatch && (
+          <li>
+            Outstanding loan: record shows{" "}
+            {loanMismatch.recordValue === null
+              ? "nothing"
+              : formatRM(loanMismatch.recordValue, 2)}
+            ; {formatMonth(loanMismatch.month)} check-in shows{" "}
+            {formatRM(loanMismatch.checkinValue, 2)}.
+            {loanMismatch.recordValue !== null &&
+              loanMismatch.checkinValue > loanMismatch.recordValue &&
+              " The check-in figure is higher, so confirm it against your loan statement first."}
+          </li>
+        )}
+        {valueMismatch && (
+          <li>
+            Market value: record shows{" "}
+            {valueMismatch.recordValue === null
+              ? "nothing"
+              : formatRM(valueMismatch.recordValue)}
+            ; {formatMonth(valueMismatch.month)} check-in shows{" "}
+            {formatRM(valueMismatch.checkinValue)}.
+          </li>
+        )}
+      </ul>
+      <p className="page-subtitle" style={{ margin: "8px 0 12px", fontSize: 13 }}>
+        Equity and loan figures use the property record. Updating it copies
+        the check-in figures above; nothing else changes.
+      </p>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <button
+          type="button"
+          className="primary-button"
+          style={{ width: "auto" }}
+          onClick={applyCheckinToRecord}
+        >
+          Update property record
+        </button>
+        <button
+          type="button"
+          className="btn-secondary"
+          style={{ padding: "12px 18px", borderRadius: 12, fontWeight: 600, cursor: "pointer" }}
+          onClick={() => setReconcileDismissed(true)}
+        >
+          Not now
+        </button>
+      </div>
+    </section>
+  );
+
+  /* ---------- One part of the property ---------- */
+  if (section) {
+    return (
+      <div className="page-container">
+        <Link to={base} className="page-subtitle">
+          ← {name}
+        </Link>
+        <section className="page-header" style={{ marginTop: 14 }}>
+          <h1 style={{ margin: 0 }}>
+            <span aria-hidden="true">{section.icon}</span> {section.title}
+          </h1>
+          {section.intro && (
+            <p className="page-subtitle" style={{ margin: "8px 0 0" }}>
+              {section.intro}
+            </p>
+          )}
+        </section>
+
+        <ErrorBoundary label={section.title} resetKey={view}>
+          <div className="property-section">
+            {view === "checkins" && (
+              <>
+                {justAdded && (
+                  <div
+                    role="status"
+                    style={{
+                      marginTop: 16,
+                      padding: 14,
+                      borderRadius: 12,
+                      border: "1px solid var(--color-success-border)",
+                      background: "var(--color-success-soft)",
+                    }}
+                  >
+                    ✓ <strong>{property.projectName}</strong> has been added. Record this month&apos;s
+                    check-in below to start building its history, or come back to it later.
+                  </div>
+                )}
+                <MonthlyCheckinCard key={property.id} property={property} onSaved={refreshProperty} />
+              </>
+            )}
+
+            {view === "tenant" && <TenantCard property={property} onSaved={refreshProperty} />}
+
+            {view === "rent" && <RentCheckCard property={property} onSaved={refreshProperty} />}
+
+            {view === "bills" && <YearlyBillsCard property={property} onSaved={refreshProperty} />}
+
+            {view === "documents" && <DocumentsCard property={property} onSaved={refreshProperty} />}
+
+            {view === "loan" && (
+              <>
+                {reconcileBanner}
+                <div style={{ marginTop: 24 }}>
+                  <LoanCard property={property} />
+                </div>
+              </>
+            )}
+
+            {view === "performance" && (
+              <div style={{ display: "grid", gap: 24, marginTop: 24 }}>
+                <PerformanceTrendCard property={property} />
+                <FinancialCentre property={property} />
+                <ForecastCard analytics={analytics} />
+              </div>
+            )}
+
+            {view === "costs" && (
+              <div style={{ display: "grid", gap: 24, marginTop: 24 }}>
+                <InvestmentBreakdown property={property} />
+                <ExpenseBreakdown property={property} />
+              </div>
+            )}
+
+            {view === "advisor" && (
+              <div style={{ marginTop: 24 }}>
+                <AIAdvisor analytics={analytics} property={property} />
+                <section
+                  style={{
+                    marginTop: 24,
+                    padding: 18,
+                    border: "1px solid var(--color-border-strong)",
+                    borderRadius: 14,
+                    background: "var(--color-surface)",
+                  }}
+                >
+                  <div className="card-label">DEEPER ANALYSIS</div>
+                  <h3 style={{ margin: "6px 0" }}>🔬 Decision Lab</h3>
+                  <p className="page-subtitle" style={{ marginBottom: 14 }}>
+                    Test financing, rent, maintenance, property value and exit scenarios using this property&apos;s data.
+                  </p>
+                  <button
+                    type="button"
+                    className="primary-button"
+                    onClick={() => navigate(`/decision-lab?property=${id}`)}
+                  >
+                    Open Decision Lab
+                  </button>
+                </section>
+              </div>
+            )}
+
+            {view === "timeline" && (
+              <>
+                <PropertyTimeline property={property} />
+                {analytics.timeline.length > 0 && (
+                  <div className="card" style={{ marginTop: 24 }}>
+                    <h3 style={{ marginTop: 0 }}>Recorded milestones</h3>
+                    <ul>
+                      {analytics.timeline.map((event, index) => (
+                        <li key={index}>
+                          <strong>{event.title}</strong> • {event.date}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </>
+            )}
+
+            {view === "details" && (
+              <>
+                <CompletenessCard property={property} />
+                <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 24 }}>
+                  <button
+                    type="button"
+                    className="primary-button"
+                    style={{ width: "auto" }}
+                    onClick={() => navigate(`/property/${id}/edit`)}
+                  >
+                    ✏ Edit property
+                  </button>
+                  <button
+                    type="button"
+                    className="primary-button"
+                    style={{ width: "auto", background: "var(--color-danger)" }}
+                    onClick={handleDelete}
+                  >
+                    🗑 Delete property
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </ErrorBoundary>
+
+        <div style={{ marginTop: 32 }}>
+          <Link to={base} className="page-subtitle">
+            ← Back to {name}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  /* ---------- Property home ---------- */
+  const { todo, completeness, next, billsToMark, freshness, tenancy, rent, checkinCount } = home;
+  const [first, ...rest] = todo;
+  const loan = Number(property.outstandingLoan) || 0;
+
+  const statusFor = {
+    checkins:
+      freshness.status === "none"
+        ? "Start here"
+        : freshness.status === "up-to-date"
+        ? "Up to date"
+        : `${formatMonth(freshness.dueMonth).slice(0, 3)} ${freshness.status === "overdue" ? "overdue" : "due"}`,
+    tenant: tenancy?.tenantName || "None yet",
+    rent: rent.yours ? RENT_STATUS[rent.yours.position] : rent.listings.length ? `${rent.listings.length} listings` : "Not set up",
+    bills: billsToMark.length ? `${billsToMark.length} to mark` : "Nothing due",
+    documents: `${files.length} file${files.length === 1 ? "" : "s"}`,
+    loan: loan > 0 ? shortRM(loan) : "No loan",
+    performance: checkinCount ? `${checkinCount} month${checkinCount === 1 ? "" : "s"}` : "No months yet",
+    costs: "Breakdown",
+    advisor: "Insights",
+    timeline: next ? formatDate(next.date).replace(/ \d{4}$/, "") : "Nothing due",
+    report: can("pdfReport") ? "PDF" : "Starter & Pro",
+    details: `${completeness.doneCount} of ${completeness.total}`,
+  };
+  const alertFor = {
+    checkins: freshness.status === "due" || freshness.status === "overdue" || freshness.status === "none",
+    bills: billsToMark.some((b) => b.status === "not-marked"),
+    rent: rent.yours?.position === "below",
+  };
+
   return (
     <div className="page-container">
       <Link to="/portfolio" className="page-subtitle">
-        ← Back to Portfolio
+        ← Portfolio
       </Link>
 
-      <div style={{ marginTop: 14 }}>
-        <div className="page-header">
-          <p className="page-subtitle" style={{ marginBottom: 4 }}>
-            PROPERTY
-          </p>
-          <h1 style={{ marginTop: 0, marginBottom: 8 }}>
-            {property.projectName || "Unnamed Property"}
-          </h1>
-          <FreshnessBadge freshness={getFreshness(property)} showNextDue />
-        </div>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(4,minmax(0,1fr))",
-            gap: 8,
-            marginTop: 20,
-            padding: 6,
-            border: "1px solid var(--color-border-strong)",
-            borderRadius: 16,
-            background: "var(--color-surface-sunken)",
-          }}
-        >
-          {tabs.map((tab) => {
-            const active = activeTab === tab.id;
-
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                style={{
-                  border: "none",
-                  borderRadius: 12,
-                  padding: "12px 8px",
-                  background: active ? "var(--color-surface-elevated)" : "transparent",
-                  color: active ? "var(--color-text)" : "var(--color-text-secondary)",
-                  cursor: "pointer",
-                  textAlign: "center",
-                }}
-              >
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: 14,
-                  }}
-                >
-                  {tab.label}
-                </div>
-                <div
-                  style={{
-                    marginTop: 3,
-                    fontSize: 11,
-                    opacity: 0.8,
-                  }}
-                >
-                  {tab.description}
-                </div>
-              </button>
-            );
-          })}
-        </div>
+      <div className="page-header" style={{ marginTop: 14 }}>
+        <h1 style={{ marginTop: 0, marginBottom: 8 }}>{name}</h1>
+        <FreshnessBadge freshness={freshness} showNextDue />
       </div>
 
-      {(loanMismatch || valueMismatch) && !reconcileDismissed && (
+      {/* The record/check-in difference shows on the Loan page; here it is the next step. */}
+      <ErrorBoundary label="Property home" resetKey={id}>
         <section
-          role="status"
+          className="next-step"
           style={{
             marginTop: 20,
             padding: 16,
-            borderRadius: 14,
-            border: "1px solid var(--color-warning-border)",
-            background: "rgba(245,158,11,0.08)",
+            borderRadius: 16,
+            border: `1px solid ${first ? "var(--color-primary)" : "var(--color-success-border)"}`,
+            background: first ? "var(--color-primary-soft)" : "var(--color-success-soft)",
           }}
         >
-          <strong>Property record differs from the latest check-in</strong>
-          <ul className="page-subtitle" style={{ margin: "8px 0 0", paddingLeft: 20, lineHeight: 1.6 }}>
-            {loanMismatch && (
-              <li>
-                Outstanding loan: record shows{" "}
-                {loanMismatch.recordValue === null
-                  ? "nothing"
-                  : formatRM(loanMismatch.recordValue, 2)}
-                ; {formatMonth(loanMismatch.month)} check-in shows{" "}
-                {formatRM(loanMismatch.checkinValue, 2)}.
-                {loanMismatch.recordValue !== null &&
-                  loanMismatch.checkinValue > loanMismatch.recordValue &&
-                  " The check-in figure is higher, so confirm it against your loan statement first."}
-              </li>
-            )}
-            {valueMismatch && (
-              <li>
-                Market value: record shows{" "}
-                {valueMismatch.recordValue === null
-                  ? "nothing"
-                  : formatRM(valueMismatch.recordValue)}
-                ; {formatMonth(valueMismatch.month)} check-in shows{" "}
-                {formatRM(valueMismatch.checkinValue)}.
-              </li>
-            )}
-          </ul>
-          <p className="page-subtitle" style={{ margin: "8px 0 12px", fontSize: 13 }}>
-            Equity and loan figures use the property record. Updating it copies
-            the check-in figures above; nothing else changes.
-          </p>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <button
-              type="button"
-              className="primary-button"
-              style={{ width: "auto" }}
-              onClick={applyCheckinToRecord}
-            >
-              Update property record
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              style={{ padding: "12px 18px", borderRadius: 12, fontWeight: 600, cursor: "pointer" }}
-              onClick={() => setReconcileDismissed(true)}
-            >
-              Not now
-            </button>
-          </div>
-        </section>
-      )}
-
-      {activeTab === "overview" && (
-        <ErrorBoundary label="Overview" resetKey={activeTab}>
-        <div style={{ marginTop: 24 }}>
-          <ExecutiveSummary property={property} />
-
-          <CompletenessCard property={property} />
-
-          <PropertyTimeline property={property} />
-
-          <section
-            style={{
-              marginTop: 24,
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))",
-              gap: 12,
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => setActiveTab("monthly")}
-              className="card"
-              style={{
-                textAlign: "left",
-                cursor: "pointer",
-                color: "inherit",
-                border: "1px solid var(--color-border-strong)",
-              }}
-            >
-              <div className="card-label">NEXT</div>
-              <h3 style={{ margin: "6px 0" }}>📝 Monthly Check-in</h3>
-              <p className="page-subtitle" style={{ margin: 0 }}>
-                Record what actually happened and build your performance history.
-              </p>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("intelligence")}
-              className="card"
-              style={{
-                textAlign: "left",
-                cursor: "pointer",
-                color: "inherit",
-                border: "1px solid var(--color-border-strong)",
-              }}
-            >
-              <div className="card-label">NEXT</div>
-              <h3 style={{ margin: "6px 0" }}>📊 Investment Intelligence</h3>
-              <p className="page-subtitle" style={{ margin: 0 }}>
-                See what is changing, how your loan is being repaid, and what the
-                investment cost.
-              </p>
-            </button>
-
-            <Link
-              to={`/property/${id}/report`}
-              className="card"
-              style={{
-                textAlign: "left",
-                color: "inherit",
-                textDecoration: "none",
-                border: "1px solid var(--color-border-strong)",
-              }}
-            >
-              <div className="card-label">SHARE</div>
-              <h3 style={{ margin: "6px 0" }}>📄 Property report</h3>
-              <p className="page-subtitle" style={{ margin: 0 }}>
-                A one-page summary to save as PDF for a bank, a partner or your records.
-              </p>
-            </Link>
-          </section>
-        </div>
-        </ErrorBoundary>
-      )}
-
-      {activeTab === "monthly" && (
-        <ErrorBoundary label="Monthly" resetKey={activeTab}>
-        <div style={{ marginTop: 24 }}>
-          <section className="page-header">
-            <p className="page-subtitle">RECORD</p>
-            <h2>Monthly records</h2>
-            <p className="page-subtitle">
-              This month&apos;s figures, your tenant, yearly bills and documents.
-            </p>
-          </section>
-
-          {justAdded && (
-            <div
-              role="status"
-              style={{
-                marginBottom: 16,
-                padding: 14,
-                borderRadius: 12,
-                border: "1px solid var(--color-success-border)",
-                background: "var(--color-success-soft)",
-              }}
-            >
-              ✓ <strong>{property.projectName}</strong> has been added. Record this month&apos;s
-              check-in below to start building its history, or come back to it later.
-            </div>
+          {first ? (
+            <>
+              <div className="card-label">NEXT STEP</div>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", marginTop: 6 }}>
+                <span style={{ display: "grid", gap: 4, minWidth: 0 }}>
+                  <strong style={{ fontSize: 16 }}>
+                    <span aria-hidden="true">{first.emoji}</span> {first.title}
+                  </strong>
+                  <span style={{ fontSize: 13, color: "var(--color-text-secondary)", lineHeight: 1.5 }}>{first.message}</span>
+                </span>
+                {first.link && (
+                  <Link
+                    to={first.link}
+                    className="primary-button"
+                    style={{ width: "auto", flexShrink: 0, textDecoration: "none", padding: "10px 16px" }}
+                  >
+                    Go
+                  </Link>
+                )}
+              </div>
+              {rest.length > 0 && (
+                <details style={{ marginTop: 12 }}>
+                  <summary style={{ cursor: "pointer", fontSize: 13, fontWeight: 600, color: "var(--color-link)" }}>
+                    {rest.length} more thing{rest.length === 1 ? "" : "s"} to do
+                  </summary>
+                  <ul style={{ listStyle: "none", margin: "10px 0 0", padding: 0, display: "grid", gap: 10 }}>
+                    {rest.map((item) => (
+                      <li key={item.title} style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
+                        <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
+                          <span style={{ fontWeight: 600, fontSize: 14 }}>
+                            <span aria-hidden="true">{item.emoji}</span> {item.title}
+                          </span>
+                          <span style={{ fontSize: 12, color: "var(--color-text-secondary)" }}>{item.message}</span>
+                        </span>
+                        {item.link && (
+                          <Link to={item.link} style={{ fontSize: 13, fontWeight: 600, color: "var(--color-link)", flexShrink: 0 }}>
+                            Open
+                          </Link>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </>
+          ) : (
+            <strong>✓ Everything is up to date.</strong>
           )}
+        </section>
 
-          <MonthlyCheckinCard
-            key={property.id}
-            property={property}
-            onSaved={refreshProperty}
-          />
+        <div style={{ marginTop: 16 }}>
+          <ExecutiveSummary property={property} compact />
+        </div>
 
-          <TenantCard property={property} onSaved={refreshProperty} />
+        <nav aria-label={`${name} sections`} className="property-tiles">
+          {SECTIONS.map((s) => (
+            <SectionTile
+              key={s.id}
+              section={s}
+              status={statusFor[s.id]}
+              alert={Boolean(alertFor[s.id])}
+              to={s.link ? `${base}/report` : undefined}
+              onOpen={() => openView(s.id)}
+            />
+          ))}
+        </nav>
 
-          <YearlyBillsCard property={property} onSaved={refreshProperty} />
-
-          <DocumentsCard property={property} onSaved={refreshProperty} />
-
+        {next && (
           <button
             type="button"
-            onClick={() => setActiveTab("intelligence")}
-            className="card"
+            onClick={() => openView("timeline")}
             style={{
-              marginTop: 24,
-              width: "100%",
-              textAlign: "left",
+              marginTop: 14,
+              background: "none",
+              border: "none",
+              padding: 0,
               cursor: "pointer",
-              color: "inherit",
-              border: "1px solid var(--color-border-strong)",
+              fontSize: 13,
+              color: "var(--color-text-secondary)",
+              textAlign: "left",
             }}
           >
-            <div className="card-label">NEXT</div>
-            <h3 style={{ margin: "6px 0" }}>📈 What is changing?</h3>
-            <p className="page-subtitle" style={{ margin: 0 }}>
-              See how your recorded months compare in the Intelligence tab.
-            </p>
+            Coming up: <strong style={{ color: "var(--color-text)" }}>{next.title}</strong> · {formatDate(next.date)}
           </button>
-        </div>
-        </ErrorBoundary>
-      )}
-
-      {activeTab === "intelligence" && (
-        <ErrorBoundary label="Intelligence" resetKey={activeTab}>
-        <div style={{ marginTop: 24 }}>
-          <section className="page-header">
-            <p className="page-subtitle">INVESTIGATE</p>
-            <h2>Investment Intelligence</h2>
-            <p className="page-subtitle">
-              What is changing month to month, your financial position, your loan, and what the investment cost.
-            </p>
-          </section>
-
-          <PerformanceTrendCard property={property} />
-
-          <div style={{ marginTop: 24 }}>
-            <FinancialCentre property={property} />
-          </div>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns:
-                "repeat(auto-fit,minmax(340px,1fr))",
-              gap: 24,
-              marginTop: 20,
-            }}
-          >
-            <LoanCard property={property} />
-            <ForecastCard analytics={analytics} />
-            <ExpenseBreakdown property={property} />
-            <InvestmentBreakdown property={property} />
-          </div>
-        </div>
-        </ErrorBoundary>
-      )}
-
-      {activeTab === "advisor" && (
-        <ErrorBoundary label="Advisor" resetKey={activeTab}>
-        <div style={{ marginTop: 24 }}>
-          <section className="page-header">
-            <p className="page-subtitle">INTERPRET</p>
-            <h2>Aequitas Advisor</h2>
-            <p className="page-subtitle">
-              Understand what the recent data may mean, why Aequitas is highlighting it, and what could change the picture.
-            </p>
-          </section>
-
-          <AIAdvisor
-            analytics={analytics}
-            property={property}
-          />
-
-          <section
-            style={{
-              marginTop: 24,
-              padding: 18,
-              border: "1px solid var(--color-border-strong)",
-              borderRadius: 14,
-              background: "var(--color-surface)",
-            }}
-          >
-            <div className="card-label">DEEPER ANALYSIS</div>
-            <h3 style={{ margin: "6px 0" }}>🔬 Decision Lab</h3>
-            <p className="page-subtitle" style={{ marginBottom: 14 }}>
-              Test financing, rent, maintenance, property value and exit scenarios using this property's data.
-            </p>
-            <button
-              type="button"
-              className="primary-button"
-              onClick={() => navigate(`/decision-lab?property=${id}`)}
-            >
-              Open Decision Lab
-            </button>
-          </section>
-        </div>
-        </ErrorBoundary>
-      )}
-
-      <details
-        style={{
-          marginTop: 28,
-          border: "1px solid var(--color-border-strong)",
-          borderRadius: 14,
-          padding: "0 18px",
-          background: "var(--color-surface-sunken)",
-        }}
-      >
-        <summary
-          style={{
-            cursor: "pointer",
-            padding: "18px 0",
-            fontWeight: 600,
-          }}
-        >
-          More property details
-        </summary>
-
-        <div style={{ paddingBottom: 18 }}>
-          <div className="card">
-            <h3 style={{ marginTop: 0 }}>📅 Timeline</h3>
-
-            {analytics.timeline.length === 0 ? (
-              <p>No timeline events recorded.</p>
-            ) : (
-              <ul>
-                {analytics.timeline.map((event, index) => (
-                  <li key={index}>
-                    <strong>{event.title}</strong> • {event.date}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              gap: 16,
-              flexWrap: "wrap",
-              marginTop: 20,
-            }}
-          >
-            <button
-              className="primary-button"
-              onClick={() => navigate(`/property/${id}/edit`)}
-            >
-              ✏ Edit Property
-            </button>
-
-            <button
-              className="primary-button"
-              style={{ background: "var(--color-danger)" }}
-              onClick={handleDelete}
-            >
-              🗑 Delete Property
-            </button>
-          </div>
-        </div>
-      </details>
-
-      <div style={{ height: 32 }} />
-
-      <hr
-        style={{
-          marginTop: 32,
-          marginBottom: 24,
-          border: "none",
-          borderTop: "1px solid var(--color-border-strong)",
-        }}
-      />
-
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 16,
-        }}
-      >
-        <small className="page-subtitle">
-          Latest position is based on your saved property data and monthly check-ins.
-        </small>
-
-        <Link to="/portfolio" className="page-subtitle">
-          ← Return to Portfolio
-        </Link>
-      </div>
+        )}
+      </ErrorBoundary>
     </div>
   );
 }

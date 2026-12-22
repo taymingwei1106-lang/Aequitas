@@ -8,6 +8,13 @@ import {
   updateProperty,
 } from "../services/storage";
 import MoneyInput from "../components/MoneyInput";
+import WizardPreview from "../components/wizard/WizardPreview";
+import CostEstimator from "../components/wizard/CostEstimator";
+import { monthlyInstalment } from "../utils/purchaseCostEstimate";
+import { remainingMonths } from "../utils/loanEngine";
+import usePlan from "../hooks/usePlan";
+import UpgradeNotice from "../components/plans/UpgradeNotice";
+import { cheapestPlanAllowing, formatLimit } from "../data/plans";
 
 /*
  * Add / Edit Investment
@@ -36,7 +43,7 @@ const LEGACY_EXPENSE_FIELDS = EXPENSE_TYPES.map((item) => item.value);
 const COST_FIELDS = [
   ["legalFees", "Legal fees (SPA and loan agreement)", "e.g. 6,000"],
   ["stampDuty", "Stamp duty (transfer and loan agreement)", "e.g. 9,500"],
-  ["renovationCost", "Renovation", "e.g. 23,000"],
+  ["renovationCost", "Renovation", "e.g. 15,000"],
   ["furnishingCost", "Furnishing", "e.g. 8,000"],
   ["miscellaneousCost", "Other purchase costs (e.g. valuation fee)", "e.g. 500"],
 ];
@@ -56,11 +63,32 @@ const EMPTY_FORM = {
   outstandingLoan: "",
   monthlyInstalment: "",
   interestRate: "",
+  loanTenureYears: "",
   lender: "",
   loanCashback: "",
   cashbackSource: "",
   monthlyRental: "",
 };
+
+/* A new property's form is kept as a draft until saved (this device only). */
+const DRAFT_KEY = "aequitas-property-draft";
+
+function readDraft() {
+  try {
+    const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+    return draft && draft.form ? draft : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearDraft() {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    /* nothing to clear */
+  }
+}
 
 function toNumber(value) {
   const number = Number(value);
@@ -149,10 +177,42 @@ function Note({ children }) {
   );
 }
 
+/* Monthly instalment from the loan, rate and tenure in a form, or null if any is missing. */
+function instalmentFor(f) {
+  const loan = toNumber(f.originalLoanAmount) || toNumber(f.outstandingLoan);
+  const rate = toNumber(f.interestRate);
+  const years = toNumber(f.loanTenureYears);
+  if (!(loan > 0) || !(rate > 0) || !(years > 0)) return null;
+  return monthlyInstalment(loan, rate, years);
+}
+
+/* Small tap-to-fill suggestion button. */
+function Chip({ children, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        padding: "6px 12px",
+        borderRadius: 999,
+        border: "1px solid var(--color-border-strong)",
+        background: "transparent",
+        color: "var(--color-text)",
+        fontSize: 13,
+        fontWeight: 600,
+        cursor: "pointer",
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
 export default function PropertyWizard() {
   const navigate = useNavigate();
   const { id } = useParams();
   const editing = Boolean(id);
+  const { plan, limit } = usePlan();
 
   const [searchParams] = useSearchParams();
   // Links such as /property/123/edit?step=2 open a specific step.
@@ -168,6 +228,12 @@ export default function PropertyWizard() {
   const [otherIncomeRemarks, setOtherIncomeRemarks] = useState("");
   const [errors, setErrors] = useState({});
   const [costsOpen, setCostsOpen] = useState(false);
+  // Cost fields filled by the estimator, until the investor types the real figure.
+  const [estimatedCosts, setEstimatedCosts] = useState([]);
+  // True while the monthly instalment is the one Aequitas calculated (not typed by hand).
+  const [instalmentAuto, setInstalmentAuto] = useState(false);
+  // A draft left from last time (new properties only), offered before anything else.
+  const [draftOffer, setDraftOffer] = useState(() => (editing ? null : readDraft()));
 
   useEffect(() => {
     if (!editing) return;
@@ -184,11 +250,82 @@ export default function PropertyWizard() {
     setOtherIncome(asText(property.monthlyOtherIncome));
     setOtherIncomeRemarks(property.monthlyOtherIncomeRemarks || "");
     setCostsOpen(COST_FIELDS.some(([key]) => asText(property[key]) !== ""));
+    setEstimatedCosts(Array.isArray(property.estimatedCosts) ? property.estimatedCosts : []);
   }, [editing, id]);
+
+  // Keep a draft of a new property while it's being entered.
+  useEffect(() => {
+    if (editing || draftOffer) return;
+    const started = form.projectName.trim() || form.purchasePrice !== "";
+    if (!started) return;
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem(
+          DRAFT_KEY,
+          JSON.stringify({
+            form,
+            expenseRows,
+            otherIncome,
+            otherIncomeRemarks,
+            estimatedCosts,
+            step,
+            savedAt: new Date().toISOString(),
+          })
+        );
+      } catch {
+        /* storage full: the draft just isn't kept */
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [editing, draftOffer, form, expenseRows, otherIncome, otherIncomeRemarks, estimatedCosts, step]);
+
+  function continueDraft() {
+    const draft = draftOffer;
+    setForm({ ...EMPTY_FORM, ...draft.form });
+    if (Array.isArray(draft.expenseRows)) setExpenseRows(draft.expenseRows);
+    setOtherIncome(draft.otherIncome || "");
+    setOtherIncomeRemarks(draft.otherIncomeRemarks || "");
+    setEstimatedCosts(Array.isArray(draft.estimatedCosts) ? draft.estimatedCosts : []);
+    if ([1, 2, 3].includes(draft.step)) setStep(draft.step);
+    setCostsOpen(COST_FIELDS.some(([key]) => (draft.form?.[key] ?? "") !== ""));
+    setDraftOffer(null);
+  }
+
+  function discardDraft() {
+    clearDraft();
+    setDraftOffer(null);
+  }
+
+  function applyEstimates(values) {
+    setForm((prev) => ({ ...prev, ...values }));
+    setEstimatedCosts((prev) => [...new Set([...prev, ...Object.keys(values)])]);
+  }
 
   const set = (key) => (value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     if (errors[key]) setErrors((prev) => ({ ...prev, [key]: undefined }));
+    // A figure typed by hand is no longer an estimate.
+    if (estimatedCosts.includes(key)) setEstimatedCosts((prev) => prev.filter((k) => k !== key));
+  };
+
+  /*
+   * Loan amount, rate and tenure: once all three are known, the monthly
+   * instalment is filled in for the investor, and kept up to date as they
+   * change, until they type their own figure from the loan statement.
+   */
+  const setLoanField = (key) => (value) => {
+    set(key)(value);
+    const auto = instalmentAuto || form.monthlyInstalment === "";
+    if (!auto) return;
+    const calc = instalmentFor({ ...form, [key]: value });
+    if (calc === null) return;
+    setForm((prev) => ({ ...prev, monthlyInstalment: String(calc) }));
+    setInstalmentAuto(true);
+  };
+
+  const setInstalmentByHand = (value) => {
+    setInstalmentAuto(false);
+    set("monthlyInstalment")(value);
   };
 
   function updateExpense(expenseId, field, value) {
@@ -270,6 +407,9 @@ export default function PropertyWizard() {
       monthlyOtherIncomeRemarks: otherIncomeRemarks,
       monthlyExpenseItems: expenseItems,
       ...legacyTotals,
+      estimatedCosts: estimatedCosts.filter((key) => form[key] !== ""),
+      // Whether the saved instalment was calculated by Aequitas rather than typed from a statement.
+      instalmentCalculated: instalmentAuto && form.monthlyInstalment !== "",
     };
 
     if (editing) {
@@ -277,6 +417,7 @@ export default function PropertyWizard() {
       navigate(`/property/${id}`);
     } else {
       const newId = saveProperty(propertyData);
+      clearDraft();
       navigate(`/property/${newId}?tab=monthly&added=1`);
     }
   }
@@ -290,6 +431,62 @@ export default function PropertyWizard() {
   const showSameAsOriginal =
     form.originalLoanAmount !== "" && form.outstandingLoan === "";
 
+  /* Loan helper: instalment from loan, rate and tenure; payoff from today's balance. */
+  const rate = toNumber(form.interestRate);
+  const tenure = toNumber(form.loanTenureYears);
+  const loanForCalc = toNumber(form.originalLoanAmount) || toNumber(form.outstandingLoan);
+  const calculatedInstalment =
+    loanForCalc > 0 && rate > 0 && tenure > 0 ? monthlyInstalment(loanForCalc, rate, tenure) : null;
+  const instalmentDiffers =
+    calculatedInstalment !== null && Math.abs(calculatedInstalment - toNumber(form.monthlyInstalment)) >= 1;
+
+  let payoff = null;
+  if (toNumber(form.outstandingLoan) > 0 && rate > 0 && toNumber(form.monthlyInstalment) > 0) {
+    const months = remainingMonths(toNumber(form.outstandingLoan), rate / 1200, toNumber(form.monthlyInstalment));
+    if (months === null) {
+      payoff = { never: true };
+    } else {
+      const end = new Date();
+      end.setMonth(end.getMonth() + months);
+      payoff = {
+        label: end.toLocaleDateString("en-MY", { month: "short", year: "numeric" }),
+        years: Math.floor(months / 12),
+        months: months % 12,
+      };
+    }
+  }
+
+  // Plan limit: adding stops at the limit; existing properties can always be edited.
+  const propertyCount = editing ? 0 : getProperties().length;
+  if (!editing && propertyCount >= limit("properties")) {
+    const next = cheapestPlanAllowing("properties", propertyCount + 1);
+    return (
+      <div>
+        <section className="page-header">
+          <p className="page-subtitle">Investment Onboarding</p>
+          <h1 className="page-title">Add Investment</h1>
+        </section>
+        <UpgradeNotice
+          title={`The ${plan.name} plan covers ${formatLimit(limit("properties"), "properties")}`}
+          planName={next.name}
+          style={{ maxWidth: 620 }}
+        >
+          You have {formatLimit(propertyCount, "properties")} saved.{" "}
+          {propertyCount === 1 ? "It stays" : "They all stay"} here to view and edit. To add another,{" "}
+          {next.name} covers {formatLimit(next.limits.properties, "properties").toLowerCase()}.
+        </UpgradeNotice>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => navigate("/portfolio")}
+          style={{ marginTop: 16, padding: "12px 18px", borderRadius: 14, fontWeight: 600, cursor: "pointer" }}
+        >
+          Back to portfolio
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div>
       <section className="page-header">
@@ -300,6 +497,50 @@ export default function PropertyWizard() {
         </p>
       </section>
 
+      {draftOffer && (
+        <div
+          role="status"
+          style={{
+            marginBottom: 16,
+            padding: "14px 16px",
+            borderRadius: 12,
+            border: "1px solid var(--color-primary)",
+            background: "var(--color-primary-soft)",
+            display: "flex",
+            gap: 12,
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+          }}
+        >
+          <span style={{ fontSize: 14 }}>
+            You have an unsaved property
+            {draftOffer.form.projectName ? ` (${draftOffer.form.projectName})` : ""} from{" "}
+            {new Date(draftOffer.savedAt).toLocaleString("en-MY", {
+              day: "numeric",
+              month: "short",
+              hour: "numeric",
+              minute: "2-digit",
+            })}
+            .
+          </span>
+          <span style={{ display: "flex", gap: 8 }}>
+            <button type="button" className="primary-button" style={{ width: "auto", padding: "10px 16px" }} onClick={continueDraft}>
+              Continue it
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{ padding: "10px 16px", borderRadius: 12, fontWeight: 600, cursor: "pointer" }}
+              onClick={discardDraft}
+            >
+              Start fresh
+            </button>
+          </span>
+        </div>
+      )}
+
+      <div className="wizard-layout">
       <div className="card form-card">
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 24 }}>
           {steps.map((item) => {
@@ -361,7 +602,7 @@ export default function PropertyWizard() {
                 required
                 value={form.projectName}
                 onChange={set("projectName")}
-                placeholder="e.g. The Era, Unit A-12-3"
+                placeholder="A name you'll recognise, e.g. KL condo B-8-2"
                 error={errors.projectName}
                 hint={duplicateName ? "You already have a property with this name." : undefined}
               />
@@ -373,7 +614,7 @@ export default function PropertyWizard() {
                   required
                   value={form.purchasePrice}
                   onChange={set("purchasePrice")}
-                  placeholder="e.g. 450,000"
+                  placeholder="e.g. 500,000"
                   error={errors.purchasePrice}
                 />
                 <TextField
@@ -391,7 +632,7 @@ export default function PropertyWizard() {
                 name="marketValue"
                 value={form.marketValue}
                 onChange={set("marketValue")}
-                placeholder="e.g. 480,000"
+                placeholder="e.g. 520,000"
                 hint="Leave empty if you bought recently or don't have a valuation yet."
               />
 
@@ -416,6 +657,7 @@ export default function PropertyWizard() {
                     Used for the Investment Breakdown: what the property cost and how much of your own money is in
                     it. Enter 0 for anything that doesn&apos;t apply.
                   </Note>
+                  <CostEstimator form={form} onApply={applyEstimates} />
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 12 }}>
                     {COST_FIELDS.map(([key, label, placeholder]) => (
                       <MoneyInput
@@ -425,6 +667,7 @@ export default function PropertyWizard() {
                         value={form[key]}
                         onChange={set(key)}
                         placeholder={placeholder}
+                        hint={estimatedCosts.includes(key) ? "Estimate. Replace it with the amount on your bill." : undefined}
                       />
                     ))}
                   </div>
@@ -443,8 +686,8 @@ export default function PropertyWizard() {
                   label="Original loan amount"
                   name="originalLoanAmount"
                   value={form.originalLoanAmount}
-                  onChange={set("originalLoanAmount")}
-                  placeholder="e.g. 405,000"
+                  onChange={setLoanField("originalLoanAmount")}
+                  placeholder="e.g. 450,000"
                   hint="As approved in the letter of offer."
                 />
                 <div style={{ display: "grid", gap: 6 }}>
@@ -452,14 +695,14 @@ export default function PropertyWizard() {
                     label="Outstanding loan today"
                     name="outstandingLoan"
                     value={form.outstandingLoan}
-                    onChange={set("outstandingLoan")}
-                    placeholder="e.g. 398,500"
+                    onChange={setLoanField("outstandingLoan")}
+                    placeholder="e.g. 440,000"
                     hint="From your latest loan statement."
                   />
                   {showSameAsOriginal && (
                     <button
                       type="button"
-                      onClick={() => set("outstandingLoan")(form.originalLoanAmount)}
+                      onClick={() => setLoanField("outstandingLoan")(form.originalLoanAmount)}
                       style={{
                         justifySelf: "start",
                         background: "transparent",
@@ -476,24 +719,121 @@ export default function PropertyWizard() {
                 </div>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 14 }}>
-                <MoneyInput
-                  label="Monthly instalment"
-                  name="monthlyInstalment"
-                  value={form.monthlyInstalment}
-                  onChange={set("monthlyInstalment")}
-                  placeholder="e.g. 1,969"
-                />
+              {form.originalLoanAmount === "" && toNumber(form.purchasePrice) > 0 && (
+                <div style={{ display: "grid", gap: 8 }}>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                    <span style={{ fontSize: 13, color: "var(--color-text-secondary)" }}>Loan of</span>
+                    {[90, 80, 70].map((pct) => {
+                      const amount = Math.round((toNumber(form.purchasePrice) * pct) / 100);
+                      return (
+                        <Chip key={pct} onClick={() => setLoanField("originalLoanAmount")(String(amount))}>
+                          {pct}% · RM {amount.toLocaleString("en-MY")}
+                        </Chip>
+                      );
+                    })}
+                  </div>
+                  <Note>
+                    Of the RM {toNumber(form.purchasePrice).toLocaleString("en-MY")} purchase price. Banks commonly lend up
+                    to 90%; from your third housing loan, Bank Negara caps it at 70%. Your letter of offer has the exact
+                    figure.
+                  </Note>
+                </div>
+              )}
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 14 }}>
                 <MoneyInput
                   label="Interest rate (% a year)"
                   name="interestRate"
                   prefix="%"
                   value={form.interestRate}
-                  onChange={set("interestRate")}
+                  onChange={setLoanField("interestRate")}
                   placeholder="e.g. 4.15"
-                  hint="Recommended: enables loan checks and real projections."
+                  hint="Enables loan checks and real projections."
+                />
+                <MoneyInput
+                  label="Loan tenure (years)"
+                  name="loanTenureYears"
+                  prefix="yrs"
+                  value={form.loanTenureYears}
+                  onChange={setLoanField("loanTenureYears")}
+                  placeholder="e.g. 35"
+                  hint="From the letter of offer. Banks usually allow up to 35."
+                />
+                <MoneyInput
+                  label="Monthly instalment"
+                  name="monthlyInstalment"
+                  value={form.monthlyInstalment}
+                  onChange={setInstalmentByHand}
+                  placeholder="Filled in from the loan"
+                  hint={
+                    instalmentAuto
+                      ? "Calculated for you. If your loan statement shows a different figure, type that instead."
+                      : "As in your loan statement, or leave it to be calculated."
+                  }
                 />
               </div>
+
+              {form.loanTenureYears === "" && (
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                  <span style={{ fontSize: 13, color: "var(--color-text-secondary)" }}>Tenure of</span>
+                  {[25, 30, 35].map((years) => (
+                    <Chip key={years} onClick={() => setLoanField("loanTenureYears")(String(years))}>
+                      {years} years
+                    </Chip>
+                  ))}
+                </div>
+              )}
+
+              {(calculatedInstalment !== null || payoff) && (
+                <div
+                  style={{
+                    padding: "12px 14px",
+                    borderRadius: 10,
+                    border: "1px solid var(--color-border)",
+                    background: "var(--color-surface-sunken)",
+                    fontSize: 13,
+                    lineHeight: 1.6,
+                    display: "grid",
+                    gap: 4,
+                  }}
+                >
+                  {calculatedInstalment !== null && (
+                    <span>
+                      At {rate}% over {tenure} years, the instalment on RM {loanForCalc.toLocaleString("en-MY")} works out
+                      to <strong>RM {calculatedInstalment.toLocaleString("en-MY", { minimumFractionDigits: 2 })}</strong>.{" "}
+                      {instalmentDiffers && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            set("monthlyInstalment")(String(calculatedInstalment));
+                            setInstalmentAuto(true);
+                          }}
+                          style={{ background: "none", border: "none", padding: 0, color: "var(--color-link)", fontWeight: 600, fontSize: 13, cursor: "pointer" }}
+                        >
+                          {form.monthlyInstalment === "" ? "Use this" : "Use this instead"}
+                        </button>
+                      )}
+                      {!instalmentDiffers && (
+                        <span style={{ color: "var(--color-success)" }}>
+                          {instalmentAuto ? "Filled in for you." : "Matches your instalment."}
+                        </span>
+                      )}
+                    </span>
+                  )}
+                  {payoff && !payoff.never && (
+                    <span style={{ color: "var(--color-text-secondary)" }}>
+                      At this instalment, today&apos;s balance is paid off around <strong>{payoff.label}</strong> (
+                      {payoff.years} years{payoff.months ? ` ${payoff.months} months` : ""} from now).
+                    </span>
+                  )}
+                  {payoff?.never && (
+                    <span style={{ color: "var(--color-warning)" }}>
+                      This instalment doesn&apos;t cover the monthly interest, so the balance would never go down. Check
+                      the rate and instalment.
+                    </span>
+                  )}
+                </div>
+              )}
 
               <TextField
                 label="Bank / lender (optional)"
@@ -547,7 +887,7 @@ export default function PropertyWizard() {
                   name="monthlyRental"
                   value={form.monthlyRental}
                   onChange={set("monthlyRental")}
-                  placeholder="e.g. 2,300"
+                  placeholder="e.g. 2,000"
                 />
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 10 }}>
                   <MoneyInput
@@ -609,7 +949,7 @@ export default function PropertyWizard() {
                         label="Monthly amount"
                         value={row.amount}
                         onChange={(value) => updateExpense(row.id, "amount", value)}
-                        placeholder="e.g. 273.70"
+                        placeholder="e.g. 250"
                       />
                       <button
                         type="button"
@@ -664,7 +1004,7 @@ export default function PropertyWizard() {
                       color: estimatedMonthlyResult >= 0 ? "var(--color-success)" : "var(--color-negative)",
                     }}
                   >
-                    RM {Math.round(estimatedMonthlyResult).toLocaleString("en-MY")}
+                    {estimatedMonthlyResult < 0 ? "−" : ""}RM {Math.abs(Math.round(estimatedMonthlyResult)).toLocaleString("en-MY")}
                   </strong>
                 </div>
               </Panel>
@@ -722,6 +1062,13 @@ export default function PropertyWizard() {
             )}
           </div>
         </form>
+      </div>
+      <WizardPreview
+        form={form}
+        expenseRows={expenseRows}
+        otherIncome={otherIncome}
+        estimatedCosts={estimatedCosts}
+      />
       </div>
     </div>
   );

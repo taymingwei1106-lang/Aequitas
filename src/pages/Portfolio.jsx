@@ -92,9 +92,7 @@ export default function Portfolio() {
   return (
     <div>
       <section className="page-header">
-        <p className="page-subtitle">Property Portfolio</p>
         <h1 className="page-title">Portfolio</h1>
-        <p className="page-subtitle">Manage your properties and keep their records up to date.</p>
       </section>
 
       {properties.length > 0 && (
@@ -102,8 +100,8 @@ export default function Portfolio() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))",
-              gap: 20,
+              gridTemplateColumns: "repeat(auto-fit,minmax(max(130px,22%),1fr))",
+              gap: 18,
             }}
           >
             <SummaryFigure
@@ -180,8 +178,7 @@ export default function Portfolio() {
           }}
         >
           <div>
-            <p className="page-subtitle" style={{ margin: 0 }}>YOUR PROPERTIES</p>
-            <h2 style={{ margin: "6px 0 0" }}>Investments</h2>
+            <h2 style={{ margin: 0 }}>Properties</h2>
           </div>
           <Link to="/add">
             <button className="primary-button" style={{ width: "auto" }}>+ Add Property</button>

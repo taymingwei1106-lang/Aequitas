@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
 import { GUIDE_CATEGORIES, GUIDES } from "../data/investorGuides";
 
@@ -33,6 +34,25 @@ function Section({ title, children }) {
       {title && <h3 style={{ margin: "0 0 8px", fontSize: 18 }}>{title}</h3>}
       {children}
     </section>
+  );
+}
+
+/* A guide section that folds away, so a guide reads as a short list of headings. */
+function FoldSection({ title, children, open = false }) {
+  return (
+    <details
+      open={open}
+      style={{
+        border: "1px solid var(--border, var(--color-border-strong))",
+        borderRadius: 14,
+        padding: "0 16px",
+        marginTop: 10,
+        background: "var(--card, var(--color-surface))",
+      }}
+    >
+      <summary style={{ cursor: "pointer", padding: "14px 0", fontWeight: 700 }}>{title}</summary>
+      <div style={{ paddingBottom: 14 }}>{children}</div>
+    </details>
   );
 }
 
@@ -133,7 +153,7 @@ function GuideDetail({ guide, onBack }) {
 
         const List = key === "steps" ? "ol" : "ul";
         return (
-          <Section key={key} title={title}>
+          <FoldSection key={key} title={title} open={key === "steps"}>
             <List style={{ margin: 0, paddingLeft: 22, display: "grid", gap: 8, lineHeight: 1.55 }}>
               {items.map((text) => (
                 <li key={text} style={{ opacity: 0.85 }}>
@@ -141,12 +161,12 @@ function GuideDetail({ guide, onBack }) {
                 </li>
               ))}
             </List>
-          </Section>
+          </FoldSection>
         );
       })}
 
       {guide.sources?.length > 0 && (
-        <Section title="Sources">
+        <FoldSection title="Sources">
           <ul style={{ margin: 0, paddingLeft: 22, display: "grid", gap: 6 }}>
             {guide.sources.map((source) => (
               <li key={source.url}>
@@ -161,7 +181,7 @@ function GuideDetail({ guide, onBack }) {
               </li>
             ))}
           </ul>
-        </Section>
+        </FoldSection>
       )}
 
       <p style={{ marginTop: 18, fontSize: 12, lineHeight: 1.55, opacity: 0.6 }}>
@@ -201,38 +221,17 @@ export default function InvestorGuides() {
 
   return (
     <div style={{ maxWidth: 760, margin: "0 auto", padding: "24px 0 110px" }}>
-      <div style={{ marginBottom: 22 }}>
-        <div style={{ fontSize: 13, opacity: 0.7, marginBottom: 8 }}>
-          Aequitas Investor Guides
-        </div>
+      <Link to="/calculator" style={{ fontSize: 14, color: "var(--color-text-secondary)" }}>
+        ← Tools
+      </Link>
+      <div style={{ margin: "14px 0 8px" }}>
         <h1 style={{ margin: 0, fontSize: 30 }}>Investor Guides</h1>
-        <p style={{ margin: "10px 0 0", lineHeight: 1.6, opacity: 0.78 }}>
-          Practical, step-by-step reference material for property investors in
-          Malaysia. Each guide lists its sources and when it was last checked.
+        <p style={{ margin: "8px 0 0", lineHeight: 1.6, opacity: 0.78 }}>
+          Step-by-step help for property owners in Malaysia.
         </p>
       </div>
 
-      <div
-        style={{
-          border: "1px solid var(--color-primary)",
-          borderRadius: 16,
-          padding: 18,
-          background: "rgba(59,130,246,0.06)",
-        }}
-      >
-        <div style={{ fontSize: 13, fontWeight: 700, opacity: 0.8, marginBottom: 8 }}>
-          Simple first
-        </div>
-        <h2 style={{ margin: 0, fontSize: 20 }}>Learn the process before taking action</h2>
-        <p style={{ margin: "9px 0 0", lineHeight: 1.55, opacity: 0.78 }}>
-          Aequitas guides explain what to check, what information may be needed
-          and where confirmation should come from. They are not a substitute for
-          instructions from an authority, utility provider, lender, management
-          body or other responsible party.
-        </p>
-      </div>
-
-      <Section title="Guide categories">
+      <Section>
         <div style={{ display: "grid", gap: 10 }}>
           {GUIDE_CATEGORIES.map((category) => {
             const active = selectedCategory === category.id;
@@ -307,9 +306,7 @@ export default function InvestorGuides() {
                           <span style={{ fontWeight: 700 }}>{guide.title}</span>
                           <StatusBadge status={guide.status} />
                         </div>
-                        <div style={{ fontSize: 13, lineHeight: 1.5, opacity: 0.7, marginTop: 4 }}>
-                          {guide.summary}
-                        </div>
+
                       </button>
                     ))}
                   </div>

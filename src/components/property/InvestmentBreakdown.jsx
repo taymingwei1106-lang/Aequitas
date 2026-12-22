@@ -77,11 +77,13 @@ export default function InvestmentBreakdown({ property }) {
   const costsIncomplete = CORE_COST_FIELDS.some((key) => v[key] === null);
   const incompleteNote = costsIncomplete ? "(incomplete)" : null;
 
+  // Costs filled by the Add Property estimator are labelled until replaced.
+  const estimated = Array.isArray(property?.estimatedCosts) ? property.estimatedCosts : [];
   const optionalLine = (key, label, sign = "+") =>
     v[key] === null ? (
       <Row sign={sign} label={label} value="Not entered" muted />
     ) : v[key] > 0 ? (
-      <Row sign={sign} label={label} value={formatRM(v[key], 2)} />
+      <Row sign={sign} label={estimated.includes(key) ? `${label} (estimate)` : label} value={formatRM(v[key], 2)} />
     ) : null;
 
   const coreMissing = a.missing.filter((m) =>

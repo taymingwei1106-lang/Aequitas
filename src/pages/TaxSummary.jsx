@@ -15,6 +15,8 @@ import {
   taxSummarySheets,
 } from "../utils/taxSummary";
 import { buildWorkbook, downloadBlob } from "../utils/xlsxWriter";
+import usePlan from "../hooks/usePlan";
+import { cheapestPlanWith } from "../data/plans";
 
 /*
  * Tax summary — rental income and deductible expenses for one year,
@@ -203,6 +205,7 @@ export default function TaxSummary() {
   const [version, setVersion] = useState(0);
   const [year, setYear] = useState(() => defaultTaxYear());
   const thisYear = new Date().getFullYear();
+  const { can } = usePlan();
 
   // Re-read after each edit so every figure comes from storage.
   const properties = useMemo(() => getProperties(), [version]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -248,9 +251,15 @@ export default function TaxSummary() {
                 </option>
               ))}
             </select>
-            <button type="button" className="primary-button" style={{ width: "auto" }} onClick={exportExcel}>
-              Download Excel
-            </button>
+            {can("taxExport") ? (
+              <button type="button" className="primary-button" style={{ width: "auto" }} onClick={exportExcel}>
+                Download Excel
+              </button>
+            ) : (
+              <Link to="/plans" style={{ fontSize: 14, color: "var(--color-link)", fontWeight: 600 }}>
+                Excel export is part of {cheapestPlanWith("taxExport").name} and Pro
+              </Link>
+            )}
           </div>
 
           <Card>

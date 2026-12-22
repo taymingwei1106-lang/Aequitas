@@ -26,7 +26,7 @@ export default function MoneyInput({
     editing || raw === "" || !Number.isFinite(Number(raw))
       ? raw
       : Number(raw).toLocaleString("en-MY", {
-          // 273.7 shows as 273.70; whole amounts stay without decimals.
+          // 250.5 shows as 250.50; whole amounts stay without decimals.
           minimumFractionDigits: Number.isInteger(Number(raw)) ? 0 : 2,
           maximumFractionDigits: 2,
         });

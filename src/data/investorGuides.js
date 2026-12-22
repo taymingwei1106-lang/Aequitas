@@ -179,7 +179,7 @@ export const GUIDES = [
         "LHDN (HASiL): the e-Duti Setem system on MyTax and its stamp duty guidance.",
       ],
       notes: [
-        "Example: RM2,300 a month for 2 years → RM27,600 a year → 111 blocks of RM250 (rounded up) × RM3 = RM333.",
+        "Example: RM2,000 a month for 2 years → RM24,000 a year → 96 blocks of RM250 × RM3 = RM288.",
         "Under self-assessment, an under-declared amount can lead to penalties. Check the current rate table in e-Duti Setem before paying.",
         "Renewals and extensions are new instruments that need stamping too.",
       ],

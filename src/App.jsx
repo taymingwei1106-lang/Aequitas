@@ -15,6 +15,8 @@ import Settings from "./pages/Settings";
 import TaxSummary from "./pages/TaxSummary";
 import ShareCard from "./pages/ShareCard";
 import PropertyReport from "./pages/PropertyReport";
+import Plans from "./pages/Plans";
+import PlanGate from "./components/plans/PlanGate";
 
 export default function App() {
   return (
@@ -53,7 +55,9 @@ export default function App() {
         path="/property/:id/report"
         element={
           <ErrorBoundary label="This report">
-            <PropertyReport />
+            <PlanGate feature="pdfReport">
+              <PropertyReport />
+            </PlanGate>
           </ErrorBoundary>
         }
       />
@@ -143,6 +147,15 @@ export default function App() {
         element={
           <MainLayout>
             <ShareCard />
+          </MainLayout>
+        }
+      />
+
+      <Route
+        path="/plans"
+        element={
+          <MainLayout>
+            <Plans />
           </MainLayout>
         }
       />

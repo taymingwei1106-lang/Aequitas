@@ -7,6 +7,8 @@ import { CARD_HEIGHT, CARD_WIDTH, DISPLAY_FONT, THEMES } from "../components/sha
 import { getProperties } from "../services/storage";
 import { buildShareData } from "../utils/shareCard";
 import { downloadBlob } from "../utils/xlsxWriter";
+import usePlan from "../hooks/usePlan";
+import { cheapestPlanWith } from "../data/plans";
 
 /*
  * Share card — a portfolio snapshot made for screenshots and Instagram.
@@ -169,6 +171,11 @@ export default function ShareCard() {
   const [themeId, setThemeId] = useState(() => (THEMES[saved.themeId] ? saved.themeId : "dusk"));
   const [hideAmounts, setHideAmounts] = useState(Boolean(saved.hideAmounts));
   const [showNames, setShowNames] = useState(saved.showNames !== false);
+  const [markChoice, setMarkChoice] = useState(saved.showMark !== false);
+  const { can } = usePlan();
+  const canHideMark = can("hideShareMark");
+  // Plans without the feature always show the line; the saved choice comes back on upgrade.
+  const showMark = canHideMark ? markChoice : true;
   const [png, setPng] = useState(null);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState("");
@@ -181,8 +188,8 @@ export default function ShareCard() {
     navigator.canShare({ files: [new File([""], "x.png", { type: "image/png" })] });
 
   useEffect(() => {
-    writePrefs({ hero, themeId, hideAmounts, showNames });
-  }, [hero, themeId, hideAmounts, showNames]);
+    writePrefs({ hero, themeId, hideAmounts, showNames, showMark: markChoice });
+  }, [hero, themeId, hideAmounts, showNames, markChoice]);
 
   // Load the display font for the on-screen card.
   useEffect(() => {
@@ -212,7 +219,7 @@ export default function ShareCard() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [hero, themeId, hideAmounts, showNames, data, properties.length]);
+  }, [hero, themeId, hideAmounts, showNames, showMark, data, properties.length]);
 
   const filename = `Aequitas-portfolio-${new Date().toISOString().slice(0, 10)}.png`;
 
@@ -280,6 +287,7 @@ export default function ShareCard() {
               themeId={themeId}
               hideAmounts={hideAmounts}
               showNames={showNames}
+              showMark={showMark}
               dateLabel={dateLabel}
             />
           </div>
@@ -344,6 +352,22 @@ export default function ShareCard() {
             label="Show property names"
             hint="Turn off to keep which properties you own private."
           />
+          {canHideMark ? (
+            <Toggle
+              checked={markChoice}
+              onChange={setMarkChoice}
+              label="Show “Tracked with Aequitas”"
+              hint="The small line at the bottom of the card."
+            />
+          ) : (
+            <p style={{ margin: 0, fontSize: 13, color: "var(--color-text-secondary)", lineHeight: 1.6 }}>
+              The card ends with “Tracked with Aequitas”.{" "}
+              <Link to="/plans" style={{ color: "var(--color-link)", fontWeight: 600 }}>
+                {cheapestPlanWith("hideShareMark").name} and Pro can remove it
+              </Link>
+              .
+            </p>
+          )}
 
           {data.unvalued.length > 0 && (
             <div

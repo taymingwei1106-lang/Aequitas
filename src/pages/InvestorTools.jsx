@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { getProperties } from "../services/storage";
 import MoneyInput from "../components/MoneyInput";
@@ -33,24 +33,24 @@ const GROUPS = [
   {
     title: "Income",
     tools: [
-      ["cashflow", "Cashflow", "Monthly result after costs"],
-      ["yield", "Rental yield", "Rent compared with price"],
-      ["breakeven", "Break-even rent", "Rent needed to cover costs"],
+      ["cashflow", "Cashflow", "After all costs", "💵"],
+      ["yield", "Rental yield", "Rent vs price", "📊"],
+      ["breakeven", "Break-even rent", "Rent to cover costs", "⚖️"],
     ],
   },
   {
     title: "Financing",
     tools: [
-      ["payment", "Loan payment", "Instalment for a new loan"],
-      ["loancheck", "Loan check", "Interest, principal and term"],
-      ["ltv", "Loan-to-value", "Loan compared with value"],
+      ["payment", "Loan payment", "Monthly instalment", "🏦"],
+      ["loancheck", "Loan check", "Interest vs principal", "🔍"],
+      ["ltv", "Loan-to-value", "Loan vs value", "📐"],
     ],
   },
   {
     title: "Tax & fees",
     tools: [
-      ["stamp", "Tenancy stamp duty", "Duty on a tenancy agreement"],
-      ["rpgt", "RPGT estimate", "Tax on a sale (citizens & PRs)"],
+      ["stamp", "Tenancy stamp duty", "For a tenancy", "📝"],
+      ["rpgt", "RPGT estimate", "Tax on a sale", "🧮"],
     ],
   },
 ];
@@ -123,13 +123,26 @@ function Grid({ children }) {
   );
 }
 
+/* How a result is worked out: folded away so the result reads first. */
 function Explain({ children }) {
   return (
-    <p style={{ margin: "12px 0 0", fontSize: 13, lineHeight: 1.55, color: "var(--color-text-muted)" }}>
-      {children}
-    </p>
+    <details style={{ marginTop: 14 }}>
+      <summary style={{ cursor: "pointer", fontSize: 13, color: "var(--color-text-secondary)" }}>
+        How this is worked out
+      </summary>
+      <p style={{ margin: "8px 0 0", fontSize: 13, lineHeight: 1.55, color: "var(--color-text-muted)" }}>
+        {children}
+      </p>
+    </details>
   );
 }
+
+const MORE_TOOLS = [
+  { to: "/decision-lab", icon: "🔬", label: "Decision Lab", note: "Test what-ifs" },
+  { to: "/guides", icon: "📚", label: "Investor guides", note: "How things work" },
+  { to: "/tax", icon: "🧾", label: "Tax summary", note: "Rental income" },
+  { to: "/share", icon: "📸", label: "Share card", note: "Post your portfolio" },
+];
 
 function holdingRate(acquiredOn, soldOn) {
   if (!acquiredOn || !soldOn) return null;
@@ -145,7 +158,14 @@ function holdingRate(acquiredOn, soldOn) {
 
 export default function InvestorTools() {
   const [properties] = useState(() => getProperties());
-  const [tool, setTool] = useState("cashflow");
+  // No calculator open shows the list; ?calc=… opens one on its own.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const allTools = GROUPS.flatMap((g) => g.tools);
+  const tool = allTools.some(([id]) => id === searchParams.get("calc")) ? searchParams.get("calc") : null;
+  const openTool = (id) => {
+    setSearchParams({ calc: id });
+    window.scrollTo(0, 0);
+  };
   const [v, setV] = useState(EMPTY);
   const [filledFrom, setFilledFrom] = useState("");
 
@@ -424,108 +444,84 @@ export default function InvestorTools() {
     ),
   };
 
-  const activeTitle = GROUPS.flatMap((g) => g.tools).find(([id]) => id === tool)?.[1];
+  const active = allTools.find(([id]) => id === tool);
+
+  if (active) {
+    return (
+      <div className="page">
+        <Link to="/calculator" className="page-subtitle">
+          ← Tools
+        </Link>
+        <div className="page-header" style={{ marginTop: 14 }}>
+          <h1 style={{ margin: 0 }}>
+            <span aria-hidden="true">{active[3]}</span> {active[1]}
+          </h1>
+        </div>
+
+        <div className="stack">
+          {properties.length > 0 && (
+            <label style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 14 }}>
+              <span style={{ color: "var(--color-text-secondary)" }}>Use figures from</span>
+              <select
+                value=""
+                onChange={(event) => fillFrom(event.target.value)}
+                aria-label="Fill calculators from a property"
+                style={{ flex: "0 1 240px" }}
+              >
+                <option value="">{filledFrom || "Choose a property…"}</option>
+                {properties.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.projectName || "Unnamed property"}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <section className="card">{panels[tool]}</section>
+
+          <p style={{ margin: 0, fontSize: 12, color: "var(--color-text-muted)" }}>
+            A quick estimate. Your property records aren&apos;t changed.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="page">
       <div className="page-header">
-        <p className="eyebrow">Aequitas Investor Tools</p>
-        <h1>Quick Calculators</h1>
-        <p className="muted">
-          Quick estimates that don&apos;t change your property records. To test a decision on one of your
-          properties in depth, use Decision Lab.
+        <h1 style={{ margin: 0 }}>Tools</h1>
+        <p className="muted" style={{ marginTop: 8 }}>
+          Quick sums. Your property records aren&apos;t changed.
         </p>
       </div>
 
-      <div className="stack">
-        {properties.length > 0 && (
-          <section
-            className="card"
-            style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}
-          >
-            <div style={{ flex: "1 1 260px" }}>
-              <strong>Fill from a property</strong>
-              <div style={{ fontSize: 13, color: "var(--color-text-secondary)", marginTop: 4 }}>
-                {filledFrom
-                  ? `Figures loaded from ${filledFrom}. Edit freely; the property isn't changed.`
-                  : "Load your property's figures into every calculator."}
-              </div>
-            </div>
-            <select
-              value=""
-              onChange={(event) => fillFrom(event.target.value)}
-              aria-label="Fill calculators from a property"
-              style={{ flex: "0 1 240px" }}
-            >
-              <option value="">Choose a property…</option>
-              {properties.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.projectName || "Unnamed property"}
-                </option>
-              ))}
-            </select>
-          </section>
-        )}
+      <h2 style={{ fontSize: 16, margin: "20px 0 0" }}>Calculators</h2>
+      <nav aria-label="Calculators" className="property-tiles">
+        {allTools.map(([id, title, note, icon]) => (
+          <button key={id} type="button" className="property-tile" onClick={() => openTool(id)}>
+            <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>
+              {icon}
+            </span>
+            <span style={{ fontWeight: 700, fontSize: 14 }}>{title}</span>
+            <span style={{ fontSize: 12, color: "var(--color-text-secondary)" }}>{note}</span>
+          </button>
+        ))}
+      </nav>
 
-        <section className="card">
-          <h2 style={{ marginTop: 0 }}>What do you want to calculate?</h2>
-          <div style={{ display: "grid", gap: 16 }}>
-            {GROUPS.map((group) => (
-              <div key={group.title}>
-                <p className="eyebrow" style={{ margin: "0 0 8px" }}>{group.title}</p>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
-                    gap: 10,
-                  }}
-                >
-                  {group.tools.map(([id, title, description]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setTool(id)}
-                      aria-pressed={tool === id}
-                      style={{
-                        textAlign: "left",
-                        padding: 14,
-                        borderRadius: 12,
-                        border:
-                          tool === id
-                            ? "1px solid var(--color-primary)"
-                            : "1px solid var(--color-border)",
-                        background: tool === id ? "var(--color-primary-soft)" : "transparent",
-                        color: "inherit",
-                        cursor: "pointer",
-                      }}
-                    >
-                      <strong style={{ display: "block", marginBottom: 4 }}>{title}</strong>
-                      <span className="muted" style={{ fontSize: "0.85rem" }}>{description}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="card">
-          <h2 style={{ marginTop: 0 }}>{activeTitle}</h2>
-          {panels[tool]}
-        </section>
-
-        <section className="card">
-          <p className="eyebrow">From quick check to decision</p>
-          <h2>Need to explore what happens next?</h2>
-          <p className="muted">
-            Decision Lab uses your property&apos;s data to explore financing changes, what-if assumptions, loan
-            projections and exit scenarios.
-          </p>
-          <Link to="/decision-lab" className="primary-button" style={{ display: "inline-block", width: "auto" }}>
-            Open Decision Lab
+      <h2 style={{ fontSize: 16, margin: "28px 0 0" }}>Plan and learn</h2>
+      <nav aria-label="Plan and learn" className="property-tiles">
+        {MORE_TOOLS.map((item) => (
+          <Link key={item.to} to={item.to} className="property-tile">
+            <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>
+              {item.icon}
+            </span>
+            <span style={{ fontWeight: 700, fontSize: 14 }}>{item.label}</span>
+            <span style={{ fontSize: 12, color: "var(--color-text-secondary)" }}>{item.note}</span>
           </Link>
-        </section>
-      </div>
+        ))}
+      </nav>
     </div>
   );
 }

@@ -22,7 +22,11 @@ function greeting(now = new Date()) {
  *
  * `portfolio` is the result of assessPortfolio().
  */
-export default function ExecutiveBriefCard({ portfolio, freshness = [] }) {
+/*
+ * compact: the reasons behind the status fold into "Why", so Home opens
+ * with the greeting, the status and one sentence.
+ */
+export default function ExecutiveBriefCard({ portfolio, freshness = [], compact = false }) {
   const date = new Date().toLocaleDateString("en-MY", {
     weekday: "long",
     day: "numeric",
@@ -140,35 +144,74 @@ export default function ExecutiveBriefCard({ portfolio, freshness = [] }) {
             {portfolio.message}
           </p>
 
-          {portfolio.assessments
-            .filter((a) => a.concerns.length > 0)
-            .map((a) => (
-              <ul
-                key={a.id}
-                style={{
-                  margin: "10px 0 0",
-                  paddingLeft: 0,
-                  listStyle: "none",
-                  display: "grid",
-                  gap: 4,
-                }}
-              >
-                {a.concerns.map((c) => (
-                  <li key={c.key} style={{ fontSize: 13, color: "var(--color-text-secondary)", lineHeight: 1.5 }}>
-                    <span
+          {compact && portfolio.assessments.some((a) => a.concerns.length > 0) ? (
+            <details style={{ marginTop: 10 }}>
+              <summary style={{ cursor: "pointer", fontSize: 13, color: "var(--color-text-secondary)" }}>Why</summary>
+              {portfolio.assessments
+                .filter((a) => a.concerns.length > 0)
+                .map((a) => (
+                  <ul
+                    key={a.id}
+                    style={{
+                      margin: "10px 0 0",
+                      paddingLeft: 0,
+                      listStyle: "none",
+                      display: "grid",
+                      gap: 4,
+                    }}
+                  >
+                    {a.concerns.map((c) => (
+                      <li key={c.key} style={{ fontSize: 13, color: "var(--color-text-secondary)", lineHeight: 1.5 }}>
+                        <span
+                          style={{
+                            color: toneColor(STATUS_TONE_BY_KEY[c.status]),
+                            fontWeight: 700,
+                            marginRight: 6,
+                          }}
+                        >
+                          {c.title}
+                        </span>
+                        {c.text}
+                      </li>
+                    ))}
+                  </ul>
+                ))}
+            </details>
+          ) : (
+            !compact && (
+              <>
+                {portfolio.assessments
+                  .filter((a) => a.concerns.length > 0)
+                  .map((a) => (
+                    <ul
+                      key={a.id}
                       style={{
-                        color: toneColor(STATUS_TONE_BY_KEY[c.status]),
-                        fontWeight: 700,
-                        marginRight: 6,
+                        margin: "10px 0 0",
+                        paddingLeft: 0,
+                        listStyle: "none",
+                        display: "grid",
+                        gap: 4,
                       }}
                     >
-                      {c.title}
-                    </span>
-                    {c.text}
-                  </li>
-                ))}
-              </ul>
-            ))}
+                      {a.concerns.map((c) => (
+                        <li key={c.key} style={{ fontSize: 13, color: "var(--color-text-secondary)", lineHeight: 1.5 }}>
+                          <span
+                            style={{
+                              color: toneColor(STATUS_TONE_BY_KEY[c.status]),
+                              fontWeight: 700,
+                              marginRight: 6,
+                            }}
+                          >
+                            {c.title}
+                          </span>
+                          {c.text}
+                        </li>
+                      ))}
+                    </ul>
+                  ))}
+              </>
+            )
+          )}
         </div>
 
         {count > 0 ? (

@@ -10,7 +10,7 @@
  *     { name: "Summary", widths: [28, 14], rows: [
  *         [{ v: "Title", s: "title" }],
  *         [{ v: "Property", s: "header" }, { v: "Rent (RM)", s: "header" }],
- *         ["The Era", { v: 13800, s: "money" }],
+ *         ["KL condo B-8-2", { v: 24000, s: "money" }],
  *     ] },
  *   ]);
  *

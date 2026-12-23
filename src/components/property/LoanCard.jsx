@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { analyseLoan } from "../../utils/loanEngine";
 import { getMonthlyCheckins } from "../../services/monthlyCheckinStorage";
 import { formatMonth, formatRM } from "../../utils/propertyFinancials";
+import Icon from "../../components/icons/Icon";
 
 /*
  * Loan — how each instalment splits between interest and principal, when
@@ -38,7 +39,7 @@ export default function LoanCard({ property }) {
   if (!loan.hasRate) {
     return (
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>🏦 Loan</h3>
+        <h3 style={{ marginTop: 0 }}><Icon name="bank" size="1.15em" className="icon-text" />Loan</h3>
         <div style={{ display: "grid", gap: 10, marginBottom: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <span>Outstanding loan</span>
@@ -75,7 +76,7 @@ export default function LoanCard({ property }) {
   if (!loan.ready) {
     return (
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>🏦 Loan</h3>
+        <h3 style={{ marginTop: 0 }}><Icon name="bank" size="1.15em" className="icon-text" />Loan</h3>
         <p className="page-subtitle" style={{ margin: 0 }}>
           An interest rate of {loan.rate}% is recorded, but the outstanding loan
           or monthly instalment is missing, so the loan can't be analysed yet.
@@ -90,7 +91,7 @@ export default function LoanCard({ property }) {
   return (
     <div className="card" style={{ display: "grid", gap: 18 }}>
       <div>
-        <h3 style={{ margin: 0 }}>🏦 Loan</h3>
+        <h3 style={{ margin: 0 }}><Icon name="bank" size="1.15em" className="icon-text" />Loan</h3>
         <p className="page-subtitle" style={{ margin: "6px 0 0" }}>
           {loan.lender ? `${loan.lender} · ` : ""}
           {loan.rate}% a year · {formatRM(loan.balance, 2)} outstanding

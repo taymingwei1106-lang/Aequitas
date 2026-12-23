@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { getMonthlyCheckins } from "../../services/monthlyCheckinStorage";
+import Icon from "../../components/icons/Icon";
 
 function number(value) {
   return Number(value) || 0;
@@ -123,7 +124,7 @@ export default function PerformanceTrendCard({
         <p className="page-subtitle" style={{ marginBottom: 6 }}>
           PERFORMANCE INTELLIGENCE
         </p>
-        <h3 style={{ marginTop: 0 }}>📈 Performance</h3>
+        <h3 style={{ marginTop: 0 }}><Icon name="trend" size="1.15em" className="icon-text" />Performance</h3>
         <p className="page-subtitle">
           No monthly check-ins have been recorded yet. Add your first check-in
           to start building an investment performance history.
@@ -138,7 +139,7 @@ export default function PerformanceTrendCard({
         <p className="page-subtitle" style={{ marginBottom: 6 }}>
           PERFORMANCE INTELLIGENCE
         </p>
-        <h3 style={{ marginTop: 0 }}>📈 Building performance history</h3>
+        <h3 style={{ marginTop: 0 }}><Icon name="trend" size="1.15em" className="icon-text" />Building performance history</h3>
         <div
           style={{
             marginTop: 16,
@@ -306,7 +307,7 @@ export default function PerformanceTrendCard({
           <p className="page-subtitle" style={{ marginBottom: 6 }}>
             PERFORMANCE INTELLIGENCE
           </p>
-          <h3 style={{ marginTop: 0, marginBottom: 8 }}>📈 What is changing?</h3>
+          <h3 style={{ marginTop: 0, marginBottom: 8 }}><Icon name="trend" size="1.15em" className="icon-text" />What is changing?</h3>
           <p className="page-subtitle" style={{ margin: 0, lineHeight: 1.55, maxWidth: 650 }}>
             Aequitas compares your three latest recorded months to show the
             investment result first, then the movements driving it.

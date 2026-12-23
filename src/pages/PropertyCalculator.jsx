@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import CalculatorSection from "../components/calculator/CalculatorSection";
 import LoanPayoffCard from "../components/calculator/LoanPayoffCard";
 import EquityBreakevenCard from "../components/calculator/EquityBreakevenCard";
+import Icon from "../components/icons/Icon";
 
 export default function PropertyCalculator() {
 
@@ -27,7 +28,7 @@ export default function PropertyCalculator() {
 
         <h1 className="page-title">
 
-          🧮 Property Financial Toolkit
+          <Icon name="calculator" size="1.15em" className="icon-text" />Property Financial Toolkit
 
         </h1>
 
@@ -64,28 +65,28 @@ export default function PropertyCalculator() {
           }}
         >
 
-          <span>🏦 Loan Payoff</span>
+          <span><Icon name="bank" size="1.15em" className="icon-text" />Loan Payoff</span>
 
-          <span>💰 Equity & Breakeven</span>
+          <span><Icon name="money" size="1.15em" className="icon-text" />Equity & Breakeven</span>
 
           <span style={{ opacity: 0.5 }}>
-            📈 Refinance (Coming Soon)
+            <Icon name="trend" size="1.15em" className="icon-text" />Refinance (Coming Soon)
           </span>
 
           <span style={{ opacity: 0.5 }}>
-            🏠 Rental Yield
+            <Icon name="home" size="1.15em" className="icon-text" />Rental Yield
           </span>
 
           <span style={{ opacity: 0.5 }}>
-            💸 Cashflow
+            <Icon name="money" size="1.15em" className="icon-text" />Cashflow
           </span>
 
           <span style={{ opacity: 0.5 }}>
-            📊 Capital Growth
+            <Icon name="bars" size="1.15em" className="icon-text" />Capital Growth
           </span>
 
           <span style={{ opacity: 0.5 }}>
-            🎯 Sell vs Hold
+            <Icon name="target" size="1.15em" className="icon-text" />Sell vs Hold
           </span>
 
         </div>
@@ -94,7 +95,7 @@ export default function PropertyCalculator() {
 
       <CalculatorSection
         title="Loan Payoff Calculator"
-        emoji="🏦"
+        emoji="bank"
         defaultOpen
       >
 
@@ -104,7 +105,7 @@ export default function PropertyCalculator() {
 
       <CalculatorSection
         title="Equity & Breakeven Calculator"
-        emoji="💰"
+        emoji="money"
       >
 
         <EquityBreakevenCard />
@@ -115,4 +116,4 @@ export default function PropertyCalculator() {
 
   );
 
-}
+}

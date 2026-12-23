@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { calculateAcquisition } from "../../utils/acquisitionEngine";
 import { formatRM } from "../../utils/propertyFinancials";
+import Icon from "../../components/icons/Icon";
 
 /*
  * Investment Breakdown
@@ -93,7 +94,7 @@ export default function InvestmentBreakdown({ property }) {
   return (
     <div className="card" style={{ display: "grid", gap: 22 }}>
       <div>
-        <h3 style={{ margin: 0 }}>🏗️ Investment Breakdown</h3>
+        <h3 style={{ margin: 0 }}><Icon name="layers" size="1.15em" className="icon-text" />Investment Breakdown</h3>
         <p className="page-subtitle" style={{ margin: "6px 0 0" }}>
           What the property cost, how it was paid for, and how much of your own
           money is in it.

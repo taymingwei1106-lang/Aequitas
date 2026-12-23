@@ -4,6 +4,7 @@ import { calculatePerformanceIntelligence } from "../../utils/PerformanceIntelli
 import { buildAdvisorReport } from "../../utils/advisorEngine";
 import { getMonthlyCheckins } from "../../services/monthlyCheckinStorage";
 import { formatMonth, formatRM } from "../../utils/propertyFinancials";
+import Icon from "../../components/icons/Icon";
 
 const TONE = {
   positive: { color: "var(--color-success)", background: "rgba(34,197,94,0.12)" },
@@ -45,7 +46,7 @@ export default function AIAdvisor({ property }) {
   if (!report) {
     return (
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>🧠 Aequitas Advisor</h3>
+        <h3 style={{ marginTop: 0 }}><Icon name="sparkle" size="1.15em" className="icon-text" />Aequitas Advisor</h3>
         <p className="page-subtitle" style={{ marginBottom: 0 }}>
           The Advisor couldn't interpret this property's data right now. The
           Overview and Monthly tabs are unaffected. If this keeps happening,
@@ -68,7 +69,7 @@ export default function AIAdvisor({ property }) {
           flexWrap: "wrap",
         }}
       >
-        <h3 style={{ margin: 0 }}>🧠 Aequitas Advisor</h3>
+        <h3 style={{ margin: 0 }}><Icon name="sparkle" size="1.15em" className="icon-text" />Aequitas Advisor</h3>
         <span
           style={{
             padding: "6px 12px",

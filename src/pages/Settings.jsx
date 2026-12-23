@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import usePlan from "../hooks/usePlan";
+import { getProperties } from "../services/storage";
+import { isAutoCheckinOn, setAutoCheckinForAll } from "../services/autoCheckin";
 
 import {
   DEFAULT_SETTINGS,
@@ -19,6 +21,8 @@ import useFiles from "../hooks/useFiles";
 import { formatBytes } from "../services/fileStore";
 import { buildBackup, downloadBackup, readBackupFile, restoreFiles } from "../services/backup";
 import { downloadReminder, googleCalendarUrl } from "../utils/calendarReminder";
+import Icon from "../components/icons/Icon";
+import PageHeader from "../components/layout/PageHeader";
 
 /*
  * Settings — Backup & Restore
@@ -123,20 +127,60 @@ const panel = {
   background: "var(--color-surface-sunken)",
 };
 
+/* Automatic check-ins for every property at once (each property also has its own switch). */
+function AutoCheckinAll() {
+  const [, setVersion] = useState(0);
+  const properties = getProperties();
+  const onCount = properties.filter(isAutoCheckinOn).length;
+  if (!properties.length) return null;
+
+  function setAll(on) {
+    setAutoCheckinForAll(on);
+    setVersion((v) => v + 1);
+  }
+
+  return (
+    <div style={{ marginTop: 12, paddingBottom: 14, borderBottom: "1px solid var(--color-border)", display: "grid", gap: 8 }}>
+      <strong style={{ fontSize: 15 }}>Record each month automatically</strong>
+      <span style={{ fontSize: 13, color: "var(--color-text-secondary)", lineHeight: 1.55 }}>
+        On for {onCount} of {properties.length} {properties.length === 1 ? "property" : "properties"}. Months are recorded as
+        usual; you only change the ones that were different.
+      </span>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {onCount < properties.length && (
+          <button type="button" className="primary-button" style={{ width: "auto", padding: "8px 14px" }} onClick={() => setAll(true)}>
+            Turn on for all
+          </button>
+        )}
+        {onCount > 0 && (
+          <button
+            type="button"
+            className="btn-secondary"
+            style={{ padding: "8px 14px", borderRadius: 10, fontWeight: 600, cursor: "pointer" }}
+            onClick={() => setAll(false)}
+          >
+            Turn off for all
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 const SETTINGS_SECTIONS = [
-  { id: "plan", icon: "⭐", label: "Plan" },
-  { id: "backup", icon: "💾", label: "Backup & restore" },
-  { id: "appearance", icon: "🎨", label: "Appearance and name" },
-  { id: "reminders", icon: "🔔", label: "Reminders" },
-  { id: "forecast", icon: "📈", label: "Forecast assumptions" },
-  { id: "install", icon: "📲", label: "Install on your phone" },
-  { id: "about", icon: "ℹ️", label: "About" },
+  { id: "plan", icon: "star", label: "Plan" },
+  { id: "backup", icon: "save", label: "Backup & restore" },
+  { id: "appearance", icon: "palette", label: "Appearance and name" },
+  { id: "reminders", icon: "bell", label: "Reminders" },
+  { id: "forecast", icon: "trend", label: "Forecast assumptions" },
+  { id: "install", icon: "phone", label: "Install on your phone" },
+  { id: "about", icon: "info", label: "About" },
 ];
 
 const THEMES = [
-  ["dark", "🌙 Dark"],
-  ["light", "☀️ Light"],
-  ["system", "🖥️ Follow device"],
+  ["dark", "Dark", "moon"],
+  ["light", "Light", "sun"],
+  ["system", "Follow device", "monitor"],
 ];
 
 function clampRate(value) {
@@ -277,25 +321,20 @@ export default function Settings() {
     <div className="page-container">
       {section ? (
         <>
-          <Link to="/settings" className="page-subtitle">
-            ← Settings
-          </Link>
-          <section className="page-header" style={{ marginTop: 14 }}>
-            <h1 style={{ marginTop: 0 }}>
-              <span aria-hidden="true">{section.icon}</span> {section.label}
-            </h1>
-          </section>
+          <PageHeader
+            back={{ to: "/settings", label: "Settings" }}
+            title={section.label}
+            icon={<Icon name={section.icon} size="0.9em" className="icon-text" />}
+          />
         </>
       ) : (
         <>
-          <section className="page-header">
-            <h1 style={{ marginTop: 0 }}>Settings</h1>
-          </section>
+          <PageHeader title="Settings" />
           <nav aria-label="Settings" className="row-list" style={{ marginTop: 20 }}>
             {SETTINGS_SECTIONS.map((item) => (
               <Link key={item.id} to={`/settings?section=${item.id}`} className="row-link">
-                <span aria-hidden="true" style={{ fontSize: 20 }}>
-                  {item.icon}
+                <span aria-hidden="true" className="icon-chip">
+                  <Icon name={item.icon} size={20} />
                 </span>
                 <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
                   <span style={{ fontWeight: 600 }}>{item.label}</span>
@@ -340,7 +379,7 @@ export default function Settings() {
               aria-label="Theme"
               style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12 }}
             >
-              {THEMES.map(([value, label]) => {
+              {THEMES.map(([value, label, icon]) => {
                 const active = prefs.theme === value;
                 return (
                   <button
@@ -361,6 +400,7 @@ export default function Settings() {
                       background: active ? "var(--color-primary-soft)" : "transparent",
                     }}
                   >
+                    <Icon name={icon} size="1.15em" className="icon-text" />
                     {label}
                   </button>
                 );
@@ -389,6 +429,7 @@ export default function Settings() {
         {show("reminders") && (
           <section style={panel}>
             <div className="card-label">REMINDERS</div>
+            <AutoCheckinAll />
             <div
               style={{
                 display: "grid",
@@ -560,7 +601,12 @@ export default function Settings() {
                 onClick={handleExport}
                 disabled={working}
               >
-                {working ? "Preparing backup…" : "⬇ Download backup"}
+                {working ? "Preparing backup…" : (
+                  <>
+                    <Icon name="download" size="1.15em" className="icon-text" />
+                    Download backup
+                  </>
+                )}
               </button>
             </section>
 

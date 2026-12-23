@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Icon from "../../components/icons/Icon";
 
 export default function CalculatorSection({
   title,
@@ -43,7 +44,8 @@ export default function CalculatorSection({
               fontSize: 22,
             }}
           >
-            {emoji} {title}
+            {emoji && <Icon name={emoji} size="1em" className="icon-text" />}
+            {title}
           </h2>
 
         </div>

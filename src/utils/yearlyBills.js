@@ -163,7 +163,7 @@ export function billAttention(property, today = new Date()) {
     const bill = dueSoon[0];
     items.push({
       priority: 2,
-      emoji: "🧾",
+      icon: "receipt",
       title: `${name}: ${bill.shortLabel.toLowerCase()} due ${
         bill.days === 0 ? "today" : `in ${bill.days} day${bill.days === 1 ? "" : "s"}`
       }`,
@@ -175,7 +175,7 @@ export function billAttention(property, today = new Date()) {
   if (notMarked.length) {
     items.push({
       priority: 3,
-      emoji: "🧾",
+      icon: "receipt",
       title: `${name}: ${notMarked.length} ${year} bill${notMarked.length === 1 ? "" : "s"} not marked paid`,
       message: `${notMarked.map((bill) => bill.shortLabel).join(", ")}. Mark each one paid (or not applicable) so the tax summary has the amounts.`,
       link,

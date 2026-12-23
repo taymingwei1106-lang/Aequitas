@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import Icon from "../components/icons/Icon";
 
 const CHECKINS_KEY = "aequitas-monthly-checkins";
 
@@ -275,7 +276,9 @@ function ModeCard({ active, icon, title, description, onClick }) {
         boxShadow: active ? "0 0 0 1px rgba(89,107,146,.12)" : "none",
       }}
     >
-      <div style={{ fontSize: 21, marginBottom: 10 }}>{icon}</div>
+      <div style={{ marginBottom: 10, color: "var(--color-primary)" }}>
+        <Icon name={icon} size={22} />
+      </div>
       <div style={{ fontWeight: 700, fontSize: 15 }}>{title}</div>
       <div style={{ color: "var(--color-text-muted)", fontSize: 12, lineHeight: 1.45, marginTop: 5 }}>
         {description}
@@ -929,7 +932,7 @@ export default function DecisionLab() {
           <div style={{ color: "var(--color-text-muted)", fontSize: 12, letterSpacing: 1.1 }}>
             DECISION LAB
           </div>
-          <h1 style={{ margin: "7px 0 6px", fontSize: 32 }}>
+          <h1 style={{ margin: "7px 0 6px", fontSize: "clamp(1.6rem, 4vw, 2.1rem)", fontWeight: 800, letterSpacing: "-0.02em" }}>
             Explore this investment
           </h1>
           <p style={{ color: "var(--color-text-secondary)", margin: 0, maxWidth: 620 }}>
@@ -1054,28 +1057,28 @@ export default function DecisionLab() {
       >
         <ModeCard
           active={mode === "health"}
-          icon="◉"
+          icon="circle-dot"
           title="Property Health"
           description="Understand the current position."
           onClick={() => selectMode("health")}
         />
         <ModeCard
           active={mode === "loan"}
-          icon="↘"
+          icon="arrow-down-right"
           title="Loan & Financing"
           description="Explore repayment and refinancing."
           onClick={() => selectMode("loan")}
         />
         <ModeCard
           active={mode === "whatif"}
-          icon="↔"
+          icon="arrows-h"
           title="What If?"
           description="Change assumptions and compare."
           onClick={() => selectMode("whatif")}
         />
         <ModeCard
           active={mode === "sell"}
-          icon="→"
+          icon="arrow-right"
           title="Sell / Exit"
           description="Explore possible sale proceeds."
           onClick={() => selectMode("sell")}

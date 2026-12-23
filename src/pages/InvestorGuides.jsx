@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
 import { GUIDE_CATEGORIES, GUIDES } from "../data/investorGuides";
+import PageHeader from "../components/layout/PageHeader";
 
 /*
  * Investor Guides
@@ -106,7 +107,7 @@ function GuideDetail({ guide, onBack }) {
 
       <div style={{ marginTop: 14 }}>
         <StatusBadge status={guide.status} />
-        <h1 style={{ margin: "10px 0 0", fontSize: 26, lineHeight: 1.25 }}>
+        <h1 style={{ margin: "10px 0 0", fontSize: "clamp(1.4rem, 3.5vw, 1.8rem)", fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.2 }}>
           {guide.title}
         </h1>
         <p style={{ margin: "10px 0 0", lineHeight: 1.6, opacity: 0.8 }}>
@@ -195,8 +196,10 @@ function GuideDetail({ guide, onBack }) {
 }
 
 export default function InvestorGuides() {
+  // ?guide=<id> opens a guide directly (e.g. from the Debt-free goal).
+  const [searchParams] = useSearchParams();
   const [selectedCategory, setSelectedCategory] = useState(null);
-  const [selectedGuideId, setSelectedGuideId] = useState(null);
+  const [selectedGuideId, setSelectedGuideId] = useState(() => searchParams.get("guide"));
 
   const selectedGuide = GUIDES.find((guide) => guide.id === selectedGuideId);
 
@@ -221,15 +224,9 @@ export default function InvestorGuides() {
 
   return (
     <div style={{ maxWidth: 760, margin: "0 auto", padding: "24px 0 110px" }}>
-      <Link to="/calculator" style={{ fontSize: 14, color: "var(--color-text-secondary)" }}>
-        ← Tools
-      </Link>
-      <div style={{ margin: "14px 0 8px" }}>
-        <h1 style={{ margin: 0, fontSize: 30 }}>Investor Guides</h1>
-        <p style={{ margin: "8px 0 0", lineHeight: 1.6, opacity: 0.78 }}>
-          Step-by-step help for property owners in Malaysia.
-        </p>
-      </div>
+      <PageHeader back={{ to: "/calculator", label: "Tools" }} title="Investor guides">
+        Step-by-step help for property owners in Malaysia.
+      </PageHeader>
 
       <Section>
         <div style={{ display: "grid", gap: 10 }}>

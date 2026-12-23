@@ -53,3 +53,8 @@ export function subscribeToPlan(callback) {
   window.addEventListener(PLAN_CHANGED, callback);
   return () => window.removeEventListener(PLAN_CHANGED, callback);
 }
+
+/* The active plan id, for code outside React (e.g. automatic check-ins). */
+export function getActivePlanId() {
+  return parsePlanSnapshot(getPlanSnapshot()).planId;
+}

@@ -1,4 +1,5 @@
 import { Component } from "react";
+import Icon from "../components/icons/Icon";
 
 /*
  * Catches rendering errors in the section it wraps, so one failing
@@ -44,7 +45,7 @@ export default class ErrorBoundary extends Component {
         style={{ border: "1px solid var(--color-danger-border)", marginTop: 16 }}
       >
         <h3 style={{ marginTop: 0 }}>
-          ⚠️ {this.props.label || "This section"} couldn't be displayed
+          <Icon name="warning" size="1.15em" className="icon-text" />{this.props.label || "This section"} couldn't be displayed
         </h3>
         <p className="page-subtitle">
           Your data has not been changed. The rest of Aequitas is still

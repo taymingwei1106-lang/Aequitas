@@ -1,0 +1,70 @@
+/*
+ * Older emoji → icon names, so anything still passing an emoji (saved
+ * data, an older screen) shows the matching line icon instead of an emoji
+ * that looks different on every device.
+ */
+export const EMOJI_TO_ICON = {
+  "🏠": "home",
+  "📁": "folder",
+  "➕": "plus",
+  "🧮": "calculator",
+  "⚙": "settings",
+  "🏦": "bank",
+  "📝": "checkin",
+  "🧾": "receipt",
+  "📈": "trend",
+  "💰": "money",
+  "💵": "money",
+  "💸": "money",
+  "🧠": "sparkle",
+  "🤖": "sparkle",
+  "📄": "file",
+  "🖼": "image",
+  "📎": "paperclip",
+  "💳": "card",
+  "🔑": "key",
+  "🏷": "tag",
+  "🏢": "building",
+  "🏗": "layers",
+  "📅": "calendar",
+  "✏": "pencil",
+  "🗑": "trash",
+  "⬇": "download",
+  "🔒": "lock",
+  "🔓": "unlock",
+  "⚠": "warning",
+  "✅": "check",
+  "ℹ": "info",
+  "💡": "bulb",
+  "🧪": "flask",
+  "🎯": "target",
+  "🏝": "sunrise",
+  "🏙": "buildings",
+  "💎": "gem",
+  "🛡": "shield",
+  "💾": "save",
+  "⭐": "star",
+  "🎨": "palette",
+  "🔔": "bell",
+  "📲": "phone",
+  "🌙": "moon",
+  "☀": "sun",
+  "🖥": "monitor",
+  "🔍": "search",
+  "📐": "ruler",
+  "⚖": "scale",
+  "📊": "bars",
+  "📚": "book",
+  "📸": "camera",
+  "🔬": "branch",
+  "↘": "arrow-down-right",
+  "↔": "arrows-h",
+  "→": "arrow-right",
+  "◉": "circle-dot",
+};
+
+export function iconNameFor(value) {
+  if (!value) return null;
+  const key = String(value).replace(/\uFE0F/g, "").trim();
+  return EMOJI_TO_ICON[key] || key;
+}

@@ -16,6 +16,10 @@ import ErrorBoundary from "../components/ErrorBoundary";
 import { calculatePropertyAnalytics } from "../utils/propertyAnalyticsEngine";
 
 import ExecutiveSummary from "../components/ExecutiveSummary";
+import PageHeader from "../components/layout/PageHeader";
+import TodoBlock from "../components/layout/TodoBlock";
+import StatusPill from "../components/StatusPill";
+import { assessProperty } from "../utils/assessmentEngine";
 import FinancialCentre from "../components/property/FinancialCentre";
 import ExpenseBreakdown from "../components/property/ExpenseBreakdown";
 import InvestmentBreakdown from "../components/property/InvestmentBreakdown";
@@ -28,6 +32,12 @@ import DocumentsCard from "../components/property/DocumentsCard";
 import YearlyBillsCard from "../components/property/YearlyBillsCard";
 import TenantCard from "../components/property/TenantCard";
 import RentCheckCard from "../components/property/RentCheckCard";
+import AutoCheckinToggle from "../components/property/AutoCheckinToggle";
+import SampleBanner from "../components/SampleBanner";
+import ReadOnlyBanner from "../components/plans/ReadOnlyBanner";
+import ReadOnlyArea from "../components/plans/ReadOnlyArea";
+import usePropertyAccess from "../hooks/usePropertyAccess";
+import { isAutoCheckinOn } from "../services/autoCheckin";
 import { removeFilesForProperty } from "../services/fileStore";
 import FreshnessBadge from "../components/FreshnessBadge";
 import { getFreshness } from "../utils/freshnessEngine";
@@ -42,6 +52,7 @@ import { getBillsForYear } from "../utils/yearlyBills";
 import { getCurrentTenancy } from "../utils/tenancies";
 import { analyseRent } from "../utils/rentCheck";
 import { formatDate } from "../utils/documents";
+import Icon from "../components/icons/Icon";
 
 /*
  * Property page: a home with the next step, the key figures and a tile for
@@ -55,18 +66,18 @@ import { formatDate } from "../utils/documents";
  */
 
 const SECTIONS = [
-  { id: "checkins", icon: "📝", label: "Check-ins", title: "Monthly check-in", intro: "Record what actually happened this month." },
-  { id: "tenant", icon: "🔑", label: "Tenant", title: "Tenant and deposits", intro: "Who is renting, the tenancy dates and the deposits you hold." },
-  { id: "rent", icon: "🏷️", label: "Rent check", title: "Rent check", intro: "How your rent compares with similar units listed in the project." },
-  { id: "bills", icon: "🧾", label: "Bills", title: "Quit rent and assessment tax", intro: "Yearly bills, marked paid for your tax summary." },
-  { id: "documents", icon: "📁", label: "Documents", title: "Documents", intro: "SPA, loan papers, tenancy agreement and receipts, kept on this device." },
-  { id: "loan", icon: "🏦", label: "Loan", title: "Loan", intro: "Your balance, rate and how the loan is being repaid." },
-  { id: "performance", icon: "📈", label: "Performance", title: "Performance", intro: "What is changing month to month, and where the property is heading." },
-  { id: "costs", icon: "🏗️", label: "Costs", title: "Costs", intro: "What the property cost, how it was paid for, and its monthly expenses." },
-  { id: "advisor", icon: "🧠", label: "Advisor", title: "Aequitas Advisor", intro: "What the recent data may mean, and what could change the picture." },
-  { id: "timeline", icon: "📅", label: "Timeline", title: "Timeline", intro: "What is coming up and what has happened." },
-  { id: "report", icon: "📄", label: "Report", title: "Property report", intro: "", link: true },
-  { id: "details", icon: "⚙️", label: "Details", title: "Property details", intro: "What is filled in, and editing or deleting the property." },
+  { id: "checkins", icon: "checkin", label: "Check-ins", title: "Monthly check-in", intro: "Record what actually happened this month." },
+  { id: "tenant", icon: "key", label: "Tenant", title: "Tenant and deposits", intro: "Who is renting, the tenancy dates and the deposits you hold." },
+  { id: "rent", icon: "tag", label: "Rent check", title: "Rent check", intro: "How your rent compares with similar units listed in the project." },
+  { id: "bills", icon: "receipt", label: "Bills", title: "Quit rent and assessment tax", intro: "Yearly bills, marked paid for your tax summary." },
+  { id: "documents", icon: "folder", label: "Documents", title: "Documents", intro: "SPA, loan papers, tenancy agreement and receipts, kept on this device." },
+  { id: "loan", icon: "bank", label: "Loan", title: "Loan", intro: "Your balance, rate and how the loan is being repaid." },
+  { id: "performance", icon: "trend", label: "Performance", title: "Performance", intro: "What is changing month to month, and where the property is heading." },
+  { id: "costs", icon: "layers", label: "Costs", title: "Costs", intro: "What the property cost, how it was paid for, and its monthly expenses." },
+  { id: "advisor", icon: "sparkle", label: "Advisor", title: "Aequitas Advisor", intro: "What the recent data may mean, and what could change the picture." },
+  { id: "timeline", icon: "calendar", label: "Timeline", title: "Timeline", intro: "What is coming up and what has happened." },
+  { id: "report", icon: "file", label: "Report", title: "Property report", intro: "", link: true },
+  { id: "details", icon: "settings", label: "Details", title: "Property details", intro: "What is filled in, and editing or deleting the property." },
 ];
 const SECTION_IDS = SECTIONS.map((s) => s.id);
 
@@ -97,12 +108,13 @@ const capitalise = (text) => (text ? text.charAt(0).toUpperCase() + text.slice(1
 
 const RENT_STATUS = { below: "Below", inline: "In line", above: "Above" };
 
+/* Sections where things are entered; read-only properties can only view them. */
+const EDITABLE_VIEWS = new Set(["checkins", "tenant", "rent", "bills", "documents", "loan"]);
+
 function SectionTile({ section, status, alert, onOpen, to }) {
   const body = (
     <>
-      <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>
-        {section.icon}
-      </span>
+      <Icon name={section.icon} size={24} className="tile-icon" />
       <span style={{ fontWeight: 700, fontSize: 14 }}>{section.label}</span>
       <span
         style={{
@@ -133,6 +145,7 @@ export default function PropertyDetails() {
   const navigate = useNavigate();
   const location = useLocation();
   const { can } = usePlan();
+  const access = usePropertyAccess();
 
   const [property, setProperty] = useState(() => getProperty(id));
   const [searchParams] = useSearchParams();
@@ -158,13 +171,13 @@ export default function PropertyDetails() {
     const attention = generatePortfolioAttention([property]).map((item) => ({
       title: capitalise(item.title.replace(`${name}: `, "")),
       message: item.message,
-      emoji: item.emoji,
+      icon: item.icon || item.emoji,
       // The loan check has no page of its own in the attention list; send it to Loan.
       link: item.link === homeLink ? `${homeLink}?view=loan` : item.link,
     }));
     const extra = completeness.missing
       .filter((item) => item.key !== "checkin")
-      .map((item) => ({ title: item.label, message: item.why, emoji: "➕", link: item.to }));
+      .map((item) => ({ title: item.label, message: item.why, icon: "plus", link: item.to }));
     const { upcoming } = getPropertyEvents(property);
     const year = new Date().getFullYear();
     const billsToMark = getBillsForYear(property, year).filter((b) => b.status === "not-marked" || b.status === "due-soon");
@@ -188,6 +201,8 @@ export default function PropertyDetails() {
       </div>
     );
   }
+
+  const readOnly = !access.editable.has(String(property.id));
 
   const analytics = calculatePropertyAnalytics(property);
   const name = property.projectName || "Unnamed Property";
@@ -306,23 +321,20 @@ export default function PropertyDetails() {
   /* ---------- One part of the property ---------- */
   if (section) {
     return (
-      <div className="page-container">
-        <Link to={base} className="page-subtitle">
-          ← {name}
-        </Link>
-        <section className="page-header" style={{ marginTop: 14 }}>
-          <h1 style={{ margin: 0 }}>
-            <span aria-hidden="true">{section.icon}</span> {section.title}
-          </h1>
-          {section.intro && (
-            <p className="page-subtitle" style={{ margin: "8px 0 0" }}>
-              {section.intro}
-            </p>
-          )}
-        </section>
+      <div className="page-container home">
+        <PageHeader
+          back={{ to: base, label: name }}
+          title={section.title}
+          icon={<Icon name={section.icon} size="0.9em" className="icon-text" />}
+        >
+          {section.intro}
+        </PageHeader>
+        {property.isSample && <SampleBanner />}
+        {readOnly && <ReadOnlyBanner propertyId={property.id} />}
 
         <ErrorBoundary label={section.title} resetKey={view}>
           <div className="property-section">
+            <ReadOnlyArea readOnly={readOnly && EDITABLE_VIEWS.has(view)}>
             {view === "checkins" && (
               <>
                 {justAdded && (
@@ -340,7 +352,13 @@ export default function PropertyDetails() {
                     check-in below to start building its history, or come back to it later.
                   </div>
                 )}
-                <MonthlyCheckinCard key={property.id} property={property} onSaved={refreshProperty} />
+                <AutoCheckinToggle property={property} onChanged={refreshProperty} />
+                {/* Remounts when automatic check-ins are switched, to show months just recorded. */}
+                <MonthlyCheckinCard
+                  key={`${property.id}-${isAutoCheckinOn(property)}`}
+                  property={property}
+                  onSaved={refreshProperty}
+                />
               </>
             )}
 
@@ -389,7 +407,7 @@ export default function PropertyDetails() {
                   }}
                 >
                   <div className="card-label">DEEPER ANALYSIS</div>
-                  <h3 style={{ margin: "6px 0" }}>🔬 Decision Lab</h3>
+                  <h3 style={{ margin: "6px 0" }}><Icon name="branch" size="1.15em" className="icon-text" />Decision Lab</h3>
                   <p className="page-subtitle" style={{ marginBottom: 14 }}>
                     Test financing, rent, maintenance, property value and exit scenarios using this property&apos;s data.
                   </p>
@@ -422,25 +440,29 @@ export default function PropertyDetails() {
               </>
             )}
 
+            </ReadOnlyArea>
+
             {view === "details" && (
               <>
                 <CompletenessCard property={property} />
                 <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 24 }}>
-                  <button
-                    type="button"
-                    className="primary-button"
-                    style={{ width: "auto" }}
-                    onClick={() => navigate(`/property/${id}/edit`)}
-                  >
-                    ✏ Edit property
-                  </button>
+                  {!readOnly && (
+                    <button
+                      type="button"
+                      className="primary-button"
+                      style={{ width: "auto" }}
+                      onClick={() => navigate(`/property/${id}/edit`)}
+                    >
+                      <Icon name="pencil" size="1.15em" className="icon-text" />Edit property
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="primary-button"
                     style={{ width: "auto", background: "var(--color-danger)" }}
                     onClick={handleDelete}
                   >
-                    🗑 Delete property
+                    <Icon name="trash" size="1.15em" className="icon-text" />Delete property
                   </button>
                 </div>
               </>
@@ -448,8 +470,8 @@ export default function PropertyDetails() {
           </div>
         </ErrorBoundary>
 
-        <div style={{ marginTop: 32 }}>
-          <Link to={base} className="page-subtitle">
+        <div>
+          <Link to={base} className="page-back">
             ← Back to {name}
           </Link>
         </div>
@@ -459,12 +481,12 @@ export default function PropertyDetails() {
 
   /* ---------- Property home ---------- */
   const { todo, completeness, next, billsToMark, freshness, tenancy, rent, checkinCount } = home;
-  const [first, ...rest] = todo;
   const loan = Number(property.outstandingLoan) || 0;
 
   const statusFor = {
-    checkins:
-      freshness.status === "none"
+    checkins: isAutoCheckinOn(property) && freshness.status === "up-to-date"
+      ? "Auto, up to date"
+      : freshness.status === "none"
         ? "Start here"
         : freshness.status === "up-to-date"
         ? "Up to date"
@@ -487,114 +509,75 @@ export default function PropertyDetails() {
     rent: rent.yours?.position === "below",
   };
 
-  return (
-    <div className="page-container">
-      <Link to="/portfolio" className="page-subtitle">
-        ← Portfolio
-      </Link>
+  const assessment = assessProperty(property);
 
-      <div className="page-header" style={{ marginTop: 14 }}>
-        <h1 style={{ marginTop: 0, marginBottom: 8 }}>{name}</h1>
+  return (
+    <div className="page-container home">
+      <PageHeader
+        back={{ to: "/portfolio", label: "Portfolio" }}
+        title={name}
+        aside={
+          <span title="Property status">
+            <StatusPill tone={assessment.statusMeta.tone}>{assessment.statusMeta.label}</StatusPill>
+          </span>
+        }
+      >
         <FreshnessBadge freshness={freshness} showNextDue />
-      </div>
+      </PageHeader>
+
+      {property.isSample && <SampleBanner showAdd />}
+      {readOnly && <ReadOnlyBanner propertyId={property.id} />}
 
       {/* The record/check-in difference shows on the Loan page; here it is the next step. */}
       <ErrorBoundary label="Property home" resetKey={id}>
-        <section
-          className="next-step"
-          style={{
-            marginTop: 20,
-            padding: 16,
-            borderRadius: 16,
-            border: `1px solid ${first ? "var(--color-primary)" : "var(--color-success-border)"}`,
-            background: first ? "var(--color-primary-soft)" : "var(--color-success-soft)",
-          }}
-        >
-          {first ? (
-            <>
-              <div className="card-label">NEXT STEP</div>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", marginTop: 6 }}>
-                <span style={{ display: "grid", gap: 4, minWidth: 0 }}>
-                  <strong style={{ fontSize: 16 }}>
-                    <span aria-hidden="true">{first.emoji}</span> {first.title}
-                  </strong>
-                  <span style={{ fontSize: 13, color: "var(--color-text-secondary)", lineHeight: 1.5 }}>{first.message}</span>
-                </span>
-                {first.link && (
-                  <Link
-                    to={first.link}
-                    className="primary-button"
-                    style={{ width: "auto", flexShrink: 0, textDecoration: "none", padding: "10px 16px" }}
-                  >
-                    Go
-                  </Link>
-                )}
-              </div>
-              {rest.length > 0 && (
-                <details style={{ marginTop: 12 }}>
-                  <summary style={{ cursor: "pointer", fontSize: 13, fontWeight: 600, color: "var(--color-link)" }}>
-                    {rest.length} more thing{rest.length === 1 ? "" : "s"} to do
-                  </summary>
-                  <ul style={{ listStyle: "none", margin: "10px 0 0", padding: 0, display: "grid", gap: 10 }}>
-                    {rest.map((item) => (
-                      <li key={item.title} style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
-                        <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                          <span style={{ fontWeight: 600, fontSize: 14 }}>
-                            <span aria-hidden="true">{item.emoji}</span> {item.title}
-                          </span>
-                          <span style={{ fontSize: 12, color: "var(--color-text-secondary)" }}>{item.message}</span>
-                        </span>
-                        {item.link && (
-                          <Link to={item.link} style={{ fontSize: 13, fontWeight: 600, color: "var(--color-link)", flexShrink: 0 }}>
-                            Open
-                          </Link>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
+        <div className="property-home-grid">
+          <div style={{ gridArea: "hero" }}>
+            <ExecutiveSummary property={property} hero />
+          </div>
+
+            <section className="home-section next-step" aria-labelledby="property-todo" style={{ gridArea: "todo" }}>
+              <h2 id="property-todo">
+                To do
+                {todo.length > 0 && <span className="count">{todo.length}</span>}
+              </h2>
+              <TodoBlock items={todo} showMessages emptyText="✓ Everything is up to date." />
+            </section>
+
+            <section className="home-section" aria-labelledby="property-sections" style={{ gridArea: "sections" }}>
+              <h2 id="property-sections">Sections</h2>
+              <nav aria-label={`${name} sections`} className="property-tiles" style={{ marginTop: 0 }}>
+                {SECTIONS.map((s) => (
+                  <SectionTile
+                    key={s.id}
+                    section={s}
+                    status={statusFor[s.id]}
+                    alert={Boolean(alertFor[s.id])}
+                    to={s.link ? `${base}/report` : undefined}
+                    onOpen={() => openView(s.id)}
+                  />
+                ))}
+              </nav>
+
+              {next && (
+                <button
+                  type="button"
+                  onClick={() => openView("timeline")}
+                  style={{
+                    marginTop: 14,
+                    background: "none",
+                    border: "none",
+                    padding: 0,
+                    cursor: "pointer",
+                    fontSize: 13,
+                    color: "var(--color-text-secondary)",
+                    textAlign: "left",
+                  }}
+                >
+                  Coming up: <strong style={{ color: "var(--color-text)" }}>{next.title}</strong> · {formatDate(next.date)}
+                </button>
               )}
-            </>
-          ) : (
-            <strong>✓ Everything is up to date.</strong>
-          )}
-        </section>
-
-        <div style={{ marginTop: 16 }}>
-          <ExecutiveSummary property={property} compact />
+            </section>
         </div>
-
-        <nav aria-label={`${name} sections`} className="property-tiles">
-          {SECTIONS.map((s) => (
-            <SectionTile
-              key={s.id}
-              section={s}
-              status={statusFor[s.id]}
-              alert={Boolean(alertFor[s.id])}
-              to={s.link ? `${base}/report` : undefined}
-              onOpen={() => openView(s.id)}
-            />
-          ))}
-        </nav>
-
-        {next && (
-          <button
-            type="button"
-            onClick={() => openView("timeline")}
-            style={{
-              marginTop: 14,
-              background: "none",
-              border: "none",
-              padding: 0,
-              cursor: "pointer",
-              fontSize: 13,
-              color: "var(--color-text-secondary)",
-              textAlign: "left",
-            }}
-          >
-            Coming up: <strong style={{ color: "var(--color-text)" }}>{next.title}</strong> · {formatDate(next.date)}
-          </button>
-        )}
       </ErrorBoundary>
     </div>
   );

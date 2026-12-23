@@ -12,6 +12,8 @@ import {
   getMonthlyExpenses,
   toAmount,
 } from "../utils/propertyFinancials";
+import Icon from "../components/icons/Icon";
+import PageHeader from "../components/layout/PageHeader";
 
 /*
  * Investor Tools — quick calculators
@@ -33,24 +35,24 @@ const GROUPS = [
   {
     title: "Income",
     tools: [
-      ["cashflow", "Cashflow", "After all costs", "💵"],
-      ["yield", "Rental yield", "Rent vs price", "📊"],
-      ["breakeven", "Break-even rent", "Rent to cover costs", "⚖️"],
+      ["cashflow", "Cashflow", "After all costs", "money"],
+      ["yield", "Rental yield", "Rent vs price", "bars"],
+      ["breakeven", "Break-even rent", "Rent to cover costs", "scale"],
     ],
   },
   {
     title: "Financing",
     tools: [
-      ["payment", "Loan payment", "Monthly instalment", "🏦"],
-      ["loancheck", "Loan check", "Interest vs principal", "🔍"],
-      ["ltv", "Loan-to-value", "Loan vs value", "📐"],
+      ["payment", "Loan payment", "Monthly instalment", "bank"],
+      ["loancheck", "Loan check", "Interest vs principal", "search"],
+      ["ltv", "Loan-to-value", "Loan vs value", "ruler"],
     ],
   },
   {
     title: "Tax & fees",
     tools: [
-      ["stamp", "Tenancy stamp duty", "For a tenancy", "📝"],
-      ["rpgt", "RPGT estimate", "Tax on a sale", "🧮"],
+      ["stamp", "Tenancy stamp duty", "For a tenancy", "checkin"],
+      ["rpgt", "RPGT estimate", "Tax on a sale", "calculator"],
     ],
   },
 ];
@@ -138,10 +140,12 @@ function Explain({ children }) {
 }
 
 const MORE_TOOLS = [
-  { to: "/decision-lab", icon: "🔬", label: "Decision Lab", note: "Test what-ifs" },
-  { to: "/guides", icon: "📚", label: "Investor guides", note: "How things work" },
-  { to: "/tax", icon: "🧾", label: "Tax summary", note: "Rental income" },
-  { to: "/share", icon: "📸", label: "Share card", note: "Post your portfolio" },
+  { to: "/buying", icon: "search", label: "Buying a property", note: "Afford, shortlist, compare" },
+  { to: "/goals", icon: "target", label: "Goals", note: "Track your target" },
+  { to: "/decision-lab", icon: "branch", label: "Decision Lab", note: "Test what-ifs" },
+  { to: "/guides", icon: "book", label: "Investor guides", note: "How things work" },
+  { to: "/tax", icon: "receipt", label: "Tax summary", note: "Rental income" },
+  { to: "/share", icon: "camera", label: "Share card", note: "Post your portfolio" },
 ];
 
 function holdingRate(acquiredOn, soldOn) {
@@ -449,14 +453,11 @@ export default function InvestorTools() {
   if (active) {
     return (
       <div className="page">
-        <Link to="/calculator" className="page-subtitle">
-          ← Tools
-        </Link>
-        <div className="page-header" style={{ marginTop: 14 }}>
-          <h1 style={{ margin: 0 }}>
-            <span aria-hidden="true">{active[3]}</span> {active[1]}
-          </h1>
-        </div>
+        <PageHeader
+          back={{ to: "/calculator", label: "Tools" }}
+          title={active[1]}
+          icon={<Icon name={active[3]} size="0.9em" className="icon-text" />}
+        />
 
         <div className="stack">
           {properties.length > 0 && (
@@ -490,33 +491,24 @@ export default function InvestorTools() {
 
   return (
     <div className="page">
-      <div className="page-header">
-        <h1 style={{ margin: 0 }}>Tools</h1>
-        <p className="muted" style={{ marginTop: 8 }}>
-          Quick sums. Your property records aren&apos;t changed.
-        </p>
-      </div>
+      <PageHeader title="Tools">Quick sums. Your property records aren&apos;t changed.</PageHeader>
 
-      <h2 style={{ fontSize: 16, margin: "20px 0 0" }}>Calculators</h2>
+      <h2 className="section-heading" style={{ marginTop: 24 }}>Calculators</h2>
       <nav aria-label="Calculators" className="property-tiles">
         {allTools.map(([id, title, note, icon]) => (
           <button key={id} type="button" className="property-tile" onClick={() => openTool(id)}>
-            <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>
-              {icon}
-            </span>
+            <Icon name={icon} size={24} className="tile-icon" />
             <span style={{ fontWeight: 700, fontSize: 14 }}>{title}</span>
             <span style={{ fontSize: 12, color: "var(--color-text-secondary)" }}>{note}</span>
           </button>
         ))}
       </nav>
 
-      <h2 style={{ fontSize: 16, margin: "28px 0 0" }}>Plan and learn</h2>
+      <h2 className="section-heading" style={{ marginTop: 28 }}>Plan and learn</h2>
       <nav aria-label="Plan and learn" className="property-tiles">
         {MORE_TOOLS.map((item) => (
           <Link key={item.to} to={item.to} className="property-tile">
-            <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>
-              {item.icon}
-            </span>
+            <Icon name={item.icon} size={24} className="tile-icon" />
             <span style={{ fontWeight: 700, fontSize: 14 }}>{item.label}</span>
             <span style={{ fontSize: 12, color: "var(--color-text-secondary)" }}>{item.note}</span>
           </Link>

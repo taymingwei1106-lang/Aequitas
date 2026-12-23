@@ -16,6 +16,8 @@ import TaxSummary from "./pages/TaxSummary";
 import ShareCard from "./pages/ShareCard";
 import PropertyReport from "./pages/PropertyReport";
 import Plans from "./pages/Plans";
+import Goals from "./pages/Goals";
+import Buying from "./pages/Buying";
 import PlanGate from "./components/plans/PlanGate";
 
 export default function App() {
@@ -147,6 +149,24 @@ export default function App() {
         element={
           <MainLayout>
             <ShareCard />
+          </MainLayout>
+        }
+      />
+
+      <Route
+        path="/buying"
+        element={
+          <MainLayout>
+            <Buying />
+          </MainLayout>
+        }
+      />
+
+      <Route
+        path="/goals"
+        element={
+          <MainLayout>
+            <Goals />
           </MainLayout>
         }
       />

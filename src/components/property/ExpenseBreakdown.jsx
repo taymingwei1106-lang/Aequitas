@@ -1,4 +1,5 @@
 import formatCurrency from "../../utils/formatCurrency";
+import Icon from "../../components/icons/Icon";
 
 export default function ExpenseBreakdown({ property }) {
 
@@ -56,7 +57,7 @@ export default function ExpenseBreakdown({ property }) {
           marginTop: 0,
         }}
       >
-        💳 Monthly Expense Breakdown
+        <Icon name="card" size="1.15em" className="icon-text" />Monthly Expense Breakdown
       </h3>
 
       {

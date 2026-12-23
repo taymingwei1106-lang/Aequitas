@@ -51,7 +51,7 @@ export function generatePortfolioAttention(properties = [], today = new Date()) 
     if (loanRose || mismatch) {
       items.push({
         priority: 1,
-        emoji: "🏦",
+        icon: "bank",
         title: `${name}: loan balance needs checking`,
         message: loanRose
           ? `The recorded balance rose by ${formatRM(
@@ -77,7 +77,7 @@ export function generatePortfolioAttention(properties = [], today = new Date()) 
     if (tenancyDays !== null && tenancyDays <= 60) {
       items.push({
         priority: tenancyDays < 0 ? 1 : 2,
-        emoji: "📄",
+        icon: "file",
         title:
           tenancyDays < 0
             ? `${name}: tenancy ended ${formatDate(tenancy.endDate)}`
@@ -94,7 +94,7 @@ export function generatePortfolioAttention(properties = [], today = new Date()) 
     if (insuranceDays !== null && insuranceDays <= 30) {
       items.push({
         priority: insuranceDays < 0 ? 1 : 2,
-        emoji: "🛡️",
+        icon: "shield",
         title:
           insuranceDays < 0
             ? `${name}: insurance expired`
@@ -110,7 +110,7 @@ export function generatePortfolioAttention(properties = [], today = new Date()) 
     if (owed.owed > 0) {
       items.push({
         priority: 2,
-        emoji: "💸",
+        icon: "money",
         title: `${name}: tenant owes ${formatRM(owed.owed, 2)} rent`,
         message: `Unpaid since ${owed.sinceLabel}. When it arrives, add it to the rent received in that month's check-in.`,
         link: `${link}?tab=monthly#checkin`,
@@ -121,7 +121,7 @@ export function generatePortfolioAttention(properties = [], today = new Date()) 
     if (fresh.status === "none") {
       items.push({
         priority: 2,
-        emoji: "📝",
+        icon: "checkin",
         title: `${name}: no monthly check-ins yet`,
         message: "Record a check-in to start building performance history.",
         link: `${link}?tab=monthly`,
@@ -129,7 +129,7 @@ export function generatePortfolioAttention(properties = [], today = new Date()) 
     } else if (fresh.status === "overdue") {
       items.push({
         priority: 1,
-        emoji: "📝",
+        icon: "checkin",
         title: `${name}: ${fresh.label}`,
         message: `${fresh.summary}.`,
         link: `${link}?tab=monthly`,
@@ -137,7 +137,7 @@ export function generatePortfolioAttention(properties = [], today = new Date()) 
     } else if (fresh.status === "due") {
       items.push({
         priority: 3,
-        emoji: "📝",
+        icon: "checkin",
         title: `${name}: ${fresh.label}`,
         message: `${fresh.summary}.`,
         link: `${link}?tab=monthly`,

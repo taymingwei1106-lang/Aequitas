@@ -4,6 +4,7 @@ import {
   getCurrentValue,
   getMonthlyCashflow,
 } from "../../utils/propertyFinancials";
+import Icon from "../../components/icons/Icon";
 
 /*
  * Financial Position and Monthly Position.
@@ -31,7 +32,7 @@ export default function FinancialCentre({ property }) {
       }}
     >
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>💰 Financial Position</h3>
+        <h3 style={{ marginTop: 0 }}><Icon name="money" size="1.15em" className="icon-text" />Financial Position</h3>
 
         <Row label="Purchase Price" value={formatRM(purchase)} />
         <Row
@@ -69,7 +70,7 @@ export default function FinancialCentre({ property }) {
       </div>
 
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>📈 Monthly Position</h3>
+        <h3 style={{ marginTop: 0 }}><Icon name="trend" size="1.15em" className="icon-text" />Monthly Position</h3>
 
         <Row label="Rental Income" value={formatRM(flow.rental)} />
         {flow.otherIncome > 0 && (

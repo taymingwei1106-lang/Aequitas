@@ -1,4 +1,6 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+
+import { createSample } from "../services/sampleProperty";
 
 /*
  * First-run screen on Home when there are no properties yet.
@@ -11,6 +13,12 @@ const STEPS = [
 ];
 
 export default function WelcomePanel() {
+  const navigate = useNavigate();
+
+  function trySample() {
+    navigate(`/property/${createSample()}`);
+  }
+
   return (
     <div className="card" style={{ padding: 28 }}>
       <div className="card-label">WELCOME TO AEQUITAS</div>
@@ -48,12 +56,28 @@ export default function WelcomePanel() {
       </ol>
 
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+        <button type="button" className="primary-button" style={{ width: "auto" }} onClick={trySample}>
+          Try with a sample property
+        </button>
         <Link to="/add">
-          <button type="button" className="primary-button" style={{ width: "auto" }}>
-            + Add your first property
+          <button
+            type="button"
+            className="btn-secondary"
+            style={{ padding: "12px 18px", borderRadius: 12, fontWeight: 600, cursor: "pointer" }}
+          >
+            + Add your own
           </button>
         </Link>
-        <Link to="/settings">
+        <Link to="/buying">
+          <button
+            type="button"
+            className="btn-secondary"
+            style={{ padding: "12px 18px", borderRadius: 12, fontWeight: 600, cursor: "pointer" }}
+          >
+            I&apos;m still looking to buy
+          </button>
+        </Link>
+        <Link to="/settings?section=backup">
           <button
             type="button"
             className="btn-secondary"

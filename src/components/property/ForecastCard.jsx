@@ -1,4 +1,5 @@
 import formatCurrency from "../../utils/formatCurrency";
+import Icon from "../../components/icons/Icon";
 
 export default function ForecastCard({
   analytics,
@@ -37,7 +38,7 @@ export default function ForecastCard({
           marginTop: 0,
         }}
       >
-        📈 {years} Year Projection
+        <Icon name="trend" size="1.15em" className="icon-text" />{years} Year Projection
       </h3>
 
       <p
@@ -331,7 +332,7 @@ export default function ForecastCard({
           lineHeight: 1.55,
         }}
       >
-        ⚠️ This is an illustrative projection.
+        <Icon name="warning" size="1.15em" className="icon-text" />This is an illustrative projection.
         Actual property values, rental income
         and loan balances may differ significantly
         from these assumptions. Growth rates can be

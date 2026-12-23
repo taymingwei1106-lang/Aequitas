@@ -22,6 +22,7 @@ import {
 import usePlan from "../../hooks/usePlan";
 import UpgradeNotice from "../plans/UpgradeNotice";
 import { cheapestPlanAllowing, formatLimit } from "../../data/plans";
+import Icon from "../../components/icons/Icon";
 
 /*
  * Documents — the files themselves (kept on this device) plus, for each
@@ -50,9 +51,9 @@ const linkButton = {
 };
 
 function fileIcon(type) {
-  if (type === "application/pdf") return "📄";
-  if (type.startsWith("image/")) return "🖼️";
-  return "📎";
+  if (type === "application/pdf") return "file";
+  if (type.startsWith("image/")) return "image";
+  return "paperclip";
 }
 
 function fileKind(type) {
@@ -132,12 +133,13 @@ function FileRow({ file }) {
       }}
     >
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-        <span aria-hidden="true" style={{ fontSize: 20, lineHeight: 1.2 }}>
-          {fileIcon(file.type)}
+        <span aria-hidden="true" style={{ color: "var(--color-text-secondary)", paddingTop: 1 }}>
+          <Icon name={fileIcon(file.type)} size={20} />
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <button
             type="button"
+            data-view-only
             onClick={() => act(() => openFile(file.id))}
             style={{ ...linkButton, fontSize: 14, textAlign: "left", wordBreak: "break-word" }}
           >
@@ -169,10 +171,10 @@ function FileRow({ file }) {
         </div>
       ) : (
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-          <button type="button" style={linkButton} onClick={() => act(() => openFile(file.id))}>
+          <button type="button" data-view-only style={linkButton} onClick={() => act(() => openFile(file.id))}>
             Open
           </button>
-          <button type="button" style={linkButton} onClick={() => act(() => shareFile(file.id))}>
+          <button type="button" data-view-only style={linkButton} onClick={() => act(() => shareFile(file.id))}>
             Share or save
           </button>
           <button type="button" style={linkButton} onClick={() => setEditing(true)}>
@@ -292,6 +294,7 @@ function TypeRow({ type, files, doc, onUpdate, onAdd }) {
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px" }}>
         <button
           type="button"
+          data-view-only
           onClick={() => setOpen(!open)}
           aria-expanded={open}
           style={{
@@ -439,7 +442,7 @@ export default function DocumentsCard({ property, onSaved }) {
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
         <div>
           <div className="card-label">DOCUMENTS</div>
-          <h3 style={{ margin: "6px 0 0" }}>📁 Documents</h3>
+          <h3 style={{ margin: "6px 0 0" }}><Icon name="folder" size="1.15em" className="icon-text" />Documents</h3>
         </div>
         <button type="button" className="primary-button" style={{ ...smallButton, width: "auto" }} onClick={() => pick("other")}>
           Add files

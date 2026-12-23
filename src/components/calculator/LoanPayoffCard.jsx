@@ -4,6 +4,7 @@ import formatCurrency from "../../utils/formatCurrency";
 import { calculateLoanPayoff } from "../../utils/loanPayoffEngine";
 
 import CalculatorActions from "./CalculatorActions";
+import Icon from "../../components/icons/Icon";
 
 const DEFAULT_FORM = {
 
@@ -384,7 +385,7 @@ export default function LoanPayoffCard() {
                 marginTop: 0,
               }}
             >
-              💡 Aequitas Insight
+              <Icon name="bulb" size="1.15em" className="icon-text" />Aequitas Insight
             </h3>
 
             <p>

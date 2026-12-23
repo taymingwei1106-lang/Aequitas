@@ -12,6 +12,7 @@ import {
   getMonthlyCheckins,
   saveMonthlyCheckin,
 } from "../../services/monthlyCheckinStorage";
+import Icon from "../../components/icons/Icon";
 
 /*
  * Monthly check-in: what actually happened in one month.
@@ -316,7 +317,11 @@ export default function MonthlyCheckinCard({ property, onSaved }) {
     }
   }
 
-  const origin = existingCheckin
+  const origin = existingCheckin?.auto
+    ? `Recorded automatically, the same as ${formatMonth(shiftMonth(selectedMonth, -1))}.${
+        existingCheckin.loanEstimated ? " The loan balance is an estimate from your rate." : ""
+      } If anything was different, change it and save.`
+    : existingCheckin
     ? `Recorded${
         existingCheckin.updatedAt
           ? ` on ${new Date(existingCheckin.updatedAt).toLocaleDateString("en-MY", {
@@ -340,9 +345,9 @@ export default function MonthlyCheckinCard({ property, onSaved }) {
         <div>
           <div className="card-label">MONTHLY CHECK-IN</div>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 6, flexWrap: "wrap" }}>
-            <h3 style={{ margin: 0 }}>📝 {formatMonth(selectedMonth)}</h3>
+            <h3 style={{ margin: 0 }}><Icon name="checkin" size="1.15em" className="icon-text" />{formatMonth(selectedMonth)}</h3>
             <StatusPill tone={existingCheckin ? "positive" : "neutral"}>
-              {existingCheckin ? "Recorded" : "Not recorded yet"}
+              {existingCheckin?.auto ? "Recorded automatically" : existingCheckin ? "Recorded" : "Not recorded yet"}
             </StatusPill>
           </div>
         </div>
@@ -351,6 +356,7 @@ export default function MonthlyCheckinCard({ property, onSaved }) {
           <button
             type="button"
             style={arrowButton}
+            data-view-only
             onClick={() => changeMonth(shiftMonth(selectedMonth, -1))}
             aria-label="Previous month"
           >
@@ -360,11 +366,13 @@ export default function MonthlyCheckinCard({ property, onSaved }) {
             type="month"
             value={selectedMonth}
             onChange={(event) => changeMonth(event.target.value)}
+            data-view-only
             aria-label="Check-in month"
           />
           <button
             type="button"
             style={{ ...arrowButton, opacity: selectedMonth >= currentMonth ? 0.4 : 1 }}
+            data-view-only
             onClick={() => changeMonth(shiftMonth(selectedMonth, 1))}
             disabled={selectedMonth >= currentMonth}
             aria-label="Next month"
@@ -621,6 +629,7 @@ export default function MonthlyCheckinCard({ property, onSaved }) {
             <button
               type="button"
               style={{ ...linkButton, textAlign: "left" }}
+              data-view-only
               onClick={() => setShowHistory((prev) => !prev)}
               aria-expanded={showHistory}
             >
@@ -640,6 +649,7 @@ export default function MonthlyCheckinCard({ property, onSaved }) {
                     <button
                       type="button"
                       key={item.id}
+                      data-view-only
                       onClick={() => changeMonth(item.month)}
                       aria-current={selected ? "true" : undefined}
                       style={{
@@ -660,6 +670,9 @@ export default function MonthlyCheckinCard({ property, onSaved }) {
                         <strong style={{ fontSize: 14 }}>{formatMonth(item.month)}</strong>
                         {selected && (
                           <span style={{ fontSize: 12, color: "var(--color-primary)", marginLeft: 8 }}>Editing</span>
+                        )}
+                        {item.auto && (
+                          <span style={{ fontSize: 11, color: "var(--color-text-muted)", marginLeft: 8 }}>Auto</span>
                         )}
                         {(() => {
                           const st = rentStatus(item);

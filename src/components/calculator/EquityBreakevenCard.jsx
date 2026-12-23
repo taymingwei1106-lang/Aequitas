@@ -3,6 +3,7 @@ import { useState } from "react";
 import formatCurrency from "../../utils/formatCurrency";
 import CalculatorActions from "./CalculatorActions";
 import PropertySelector from "../financial/PropertySelector";
+import Icon from "../../components/icons/Icon";
 
 const DEFAULT_FORM = {
   purchasePrice: "",
@@ -386,12 +387,12 @@ export default function EquityBreakevenCard() {
             }}
           >
             <h3>
-              🤖 AI Insight
+              <Icon name="sparkle" size="1.15em" className="icon-text" />AI Insight
             </h3>
 
             {result.profit > 100000 && (
               <p>
-                🟢 Excellent exit opportunity.
+                <span className="status-dot" style={{ background: "var(--color-success)" }} />Excellent exit opportunity.
                 Selling this property today
                 generates a strong estimated
                 profit after transaction costs.
@@ -404,7 +405,7 @@ export default function EquityBreakevenCard() {
             {result.profit > 0 &&
               result.profit <= 100000 && (
                 <p>
-                  🟡 The property is profitable,
+                  <span className="status-dot" style={{ background: "var(--color-warning)" }} />The property is profitable,
                   but selling costs reduce the
                   overall gain. Waiting for
                   additional capital
@@ -415,7 +416,7 @@ export default function EquityBreakevenCard() {
 
             {result.profit <= 0 && (
               <p>
-                🔴 Selling today is likely to
+                <span className="status-dot" style={{ background: "var(--color-danger)" }} />Selling today is likely to
                 realise a loss. Unless cash flow
                 or liquidity is required,
                 holding the property may be the

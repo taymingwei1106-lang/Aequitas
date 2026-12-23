@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import StatusPill from "./StatusPill";
 import FreshnessBadge from "./FreshnessBadge";
 import { formatRM } from "../utils/propertyFinancials";
+import Icon from "../components/icons/Icon";
 
 /*
  * Portfolio property card — built around what the investor acts on:
@@ -39,7 +40,7 @@ export default function PropertyCard({ property, assessment, freshness }) {
     : "";
 
   return (
-    <div className="card" style={{ marginTop: 14, display: "grid", gap: 18 }}>
+    <div className="card" style={{ marginTop: 12, display: "grid", gap: 18, padding: 20 }}>
       <div
         style={{
           display: "flex",
@@ -54,7 +55,7 @@ export default function PropertyCard({ property, assessment, freshness }) {
             to={`/property/${property.id}`}
             style={{ color: "inherit", textDecoration: "none" }}
           >
-            <h3 style={{ margin: 0 }}>🏢 {property.projectName || "Unnamed property"}</h3>
+            <h3 style={{ margin: 0, fontSize: 18 }}><Icon name="building" size="1.05em" className="icon-text" />{property.projectName || "Unnamed property"}</h3>
           </Link>
           {reason && (
             <div style={{ marginTop: 6, fontSize: 14, color: "var(--color-text-secondary)" }}>
@@ -102,19 +103,19 @@ export default function PropertyCard({ property, assessment, freshness }) {
         <FreshnessBadge freshness={freshness} showNextDue />
 
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <Link to={`/property/${property.id}?tab=monthly`}>
-            <button
-              type="button"
-              className="btn-secondary"
-              style={{ padding: "10px 16px", borderRadius: 12, fontWeight: 600, cursor: "pointer" }}
-            >
-              Record check-in
-            </button>
+          <Link
+            to={`/property/${property.id}?view=checkins`}
+            className="btn-secondary"
+            style={{ padding: "10px 16px", borderRadius: 12, fontWeight: 600, textDecoration: "none", color: "inherit" }}
+          >
+            Record check-in
           </Link>
-          <Link to={`/property/${property.id}`}>
-            <button type="button" className="primary-button" style={{ width: "auto", padding: "10px 16px" }}>
-              View →
-            </button>
+          <Link
+            to={`/property/${property.id}`}
+            className="primary-button"
+            style={{ width: "auto", padding: "10px 16px", textDecoration: "none" }}
+          >
+            Open
           </Link>
         </div>
       </div>

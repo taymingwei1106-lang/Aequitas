@@ -111,6 +111,8 @@ export function getFreshness(property, today = new Date(), settings = getSetting
   let loanChangedMonth = null;
   let previousLoan = null;
   ascending.forEach((c) => {
+    // A balance worked out by an automatic check-in isn't a confirmed figure.
+    if (c.loanEstimated) return;
     const value = toAmount(c.outstandingLoan);
     if (value === null) return;
     if (previousLoan === null || Math.abs(value - previousLoan) >= 0.5) loanChangedMonth = c.month;

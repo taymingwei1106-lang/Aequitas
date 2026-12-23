@@ -107,6 +107,8 @@ export function saveMonthlyCheckin({
   rentDue,
   rentTiming,
   rentReceivedOn,
+  auto,
+  loanEstimated,
 }) {
   if (!propertyId) {
     throw new Error("A property ID is required.");
@@ -189,6 +191,16 @@ export function saveMonthlyCheckin({
 
     rentReceivedOn:
       rentReceivedOn === undefined ? existing?.rentReceivedOn ?? "" : rentReceivedOn || "",
+
+    /*
+     * Automatic check-ins (services/autoCheckin.js). Only that service passes
+     * these; any save from the check-in form clears them, because the owner
+     * has now looked at the month and confirmed it.
+     *   auto: the month was recorded automatically, not entered
+     *   loanEstimated: the loan balance was worked out, not from a statement
+     */
+    auto: auto === true,
+    loanEstimated: loanEstimated === true,
 
     createdAt:
       existing?.createdAt ?? now,

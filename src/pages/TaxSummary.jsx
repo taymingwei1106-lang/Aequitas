@@ -17,6 +17,7 @@ import {
 import { buildWorkbook, downloadBlob } from "../utils/xlsxWriter";
 import usePlan from "../hooks/usePlan";
 import { cheapestPlanWith } from "../data/plans";
+import PageHeader from "../components/layout/PageHeader";
 
 /*
  * Tax summary — rental income and deductible expenses for one year,
@@ -218,17 +219,10 @@ export default function TaxSummary() {
 
   return (
     <div>
-      <section className="page-header">
-        <Link to="/portfolio" className="page-subtitle">
-          ← Back to Portfolio
-        </Link>
-        <h1 className="page-title" style={{ marginTop: 12 }}>
-          Tax summary
-        </h1>
-        <p className="page-subtitle">
-          Rental income and deductible expenses for one year, for your Form BE or your tax agent.
-        </p>
-      </section>
+      <PageHeader back={{ to: "/portfolio", label: "Portfolio" }} title="Tax summary">
+        Rental income and deductible expenses for one year, for your Form BE or your tax agent.
+      </PageHeader>
+      <div style={{ height: 24 }} />
 
       {properties.length === 0 ? (
         <Card>

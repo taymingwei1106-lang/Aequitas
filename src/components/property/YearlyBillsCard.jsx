@@ -6,7 +6,9 @@ import { formatDate } from "../../utils/documents";
 import { formatRM } from "../../utils/propertyFinancials";
 import { getBillsForYear, saveBillRecord } from "../../utils/yearlyBills";
 import useFiles from "../../hooks/useFiles";
-import { addFile, openFile } from "../../services/fileStore";
+import { addFile, getAllFileRecords, openFile } from "../../services/fileStore";
+import usePlan from "../../hooks/usePlan";
+import Icon from "../../components/icons/Icon";
 
 /*
  * Yearly bills — quit rent and the two assessment-tax halves.
@@ -155,9 +157,10 @@ function BillRow({ bill, onSave, receipts, onAttach }) {
                   type="button"
                   className="btn-secondary"
                   style={buttonStyle}
+                  data-view-only
                   onClick={() => openFile(file.id).catch((e) => setError(e.message))}
                 >
-                  🧾 View receipt
+                  <Icon name="receipt" size="1.15em" className="icon-text" />View receipt
                 </button>
               ))}
               {receipts.length === 0 && (
@@ -221,6 +224,7 @@ export default function YearlyBillsCard({ property, onSaved }) {
   const [year, setYear] = useState(thisYear);
   const bills = getBillsForYear(property, year);
   const paidCount = bills.filter((bill) => bill.status === "paid" || bill.status === "na").length;
+  const { plan, limit } = usePlan();
 
   const { files } = useFiles(property.id);
 
@@ -229,7 +233,17 @@ export default function YearlyBillsCard({ property, onSaved }) {
     onSaved?.();
   }
 
-  function attachReceipt(bill, file) {
+  async function attachReceipt(bill, file) {
+    // Receipts are documents too, so they count towards the plan's document limit.
+    const max = limit("documents");
+    if (Number.isFinite(max)) {
+      const total = (await getAllFileRecords().catch(() => [])).length;
+      if (total >= max) {
+        throw new Error(
+          `The ${plan.name} plan keeps up to ${max} documents and receipts, and that's reached. Remove one in Documents, or see Plans for more room.`,
+        );
+      }
+    }
     return addFile(file, {
       propertyId: property.id,
       docType: bill.taxGroup === "quitRent" ? "quitRentReceipt" : "assessmentReceipt",
@@ -247,7 +261,7 @@ export default function YearlyBillsCard({ property, onSaved }) {
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
         <div>
           <div className="card-label">YEARLY BILLS</div>
-          <h3 style={{ margin: "6px 0 0" }}>🧾 Quit rent and assessment tax</h3>
+          <h3 style={{ margin: "6px 0 0" }}><Icon name="receipt" size="1.15em" className="icon-text" />Quit rent and assessment tax</h3>
         </div>
         <select
           value={year}

@@ -13,6 +13,7 @@ import {
   getUnit,
   parseListingText,
 } from "../../utils/rentCheck";
+import Icon from "../../components/icons/Icon";
 
 /*
  * Rent check: how this unit's rent compares with similar units listed for
@@ -195,7 +196,7 @@ export default function RentCheckCard({ property, onSaved }) {
   return (
     <div id="rent-check" className="card" style={{ marginTop: 24, scrollMarginTop: 24 }}>
       <div className="card-label">RENT CHECK</div>
-      <h3 style={{ margin: "6px 0 0" }}>🏷️ How does your rent compare?</h3>
+      <h3 style={{ margin: "6px 0 0" }}><Icon name="tag" size="1.15em" className="icon-text" />How does your rent compare?</h3>
       <p className="page-subtitle" style={{ margin: "8px 0 0" }}>
         Add rental listings for units in {project} from iProperty, PropertyGuru or Mudah, and see where your rent sits.
       </p>

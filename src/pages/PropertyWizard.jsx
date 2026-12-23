@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import {
   saveProperty,
@@ -13,6 +13,9 @@ import CostEstimator from "../components/wizard/CostEstimator";
 import { monthlyInstalment } from "../utils/purchaseCostEstimate";
 import { remainingMonths } from "../utils/loanEngine";
 import usePlan from "../hooks/usePlan";
+import usePropertyAccess from "../hooks/usePropertyAccess";
+import ReadOnlyBanner from "../components/plans/ReadOnlyBanner";
+import { countRealProperties } from "../services/sampleProperty";
 import UpgradeNotice from "../components/plans/UpgradeNotice";
 import { cheapestPlanAllowing, formatLimit } from "../data/plans";
 
@@ -213,6 +216,7 @@ export default function PropertyWizard() {
   const { id } = useParams();
   const editing = Boolean(id);
   const { plan, limit } = usePlan();
+  const access = usePropertyAccess();
 
   const [searchParams] = useSearchParams();
   // Links such as /property/123/edit?step=2 open a specific step.
@@ -456,8 +460,24 @@ export default function PropertyWizard() {
     }
   }
 
-  // Plan limit: adding stops at the limit; existing properties can always be edited.
-  const propertyCount = editing ? 0 : getProperties().length;
+  // Over the plan's limit, a read-only property can be viewed but not edited.
+  if (editing && !access.editable.has(String(id))) {
+    return (
+      <div>
+        <section className="page-header">
+          <h1 className="page-title">Edit property</h1>
+        </section>
+        <ReadOnlyBanner propertyId={id} style={{ maxWidth: 620 }} />
+        <p style={{ marginTop: 16 }}>
+          <Link to={`/property/${id}`}>← Back to the property</Link>
+        </p>
+      </div>
+    );
+  }
+
+  // Plan limit: adding stops at the limit; within it, properties can always be edited.
+  // The sample property never counts towards the limit.
+  const propertyCount = editing ? 0 : countRealProperties();
   if (!editing && propertyCount >= limit("properties")) {
     const next = cheapestPlanAllowing("properties", propertyCount + 1);
     return (
@@ -514,8 +534,9 @@ export default function PropertyWizard() {
           }}
         >
           <span style={{ fontSize: 14 }}>
-            You have an unsaved property
-            {draftOffer.form.projectName ? ` (${draftOffer.form.projectName})` : ""} from{" "}
+            {draftOffer.source === "shortlist"
+              ? `${draftOffer.form.projectName || "Your new property"} from your buying shortlist is ready to add, with the price, loan and rent filled in. Continue to check the figures and save it. Prepared `
+              : `You have an unsaved property${draftOffer.form.projectName ? ` (${draftOffer.form.projectName})` : ""} from `}
             {new Date(draftOffer.savedAt).toLocaleString("en-MY", {
               day: "numeric",
               month: "short",

@@ -6,11 +6,20 @@
  * accounts and payments exist everyone gets full access (see
  * services/planStorage.js).
  *
- * Limits only ever stop something new being added. They never hide or
- * lock what someone has already saved.
+ * Limits stop something new being added. Nothing saved is ever hidden or
+ * deleted: if someone has more than their plan allows (a subscription
+ * ended, a bigger backup was restored), the extra properties become
+ * read-only and extra goals are paused (services/propertyAccess.js).
  */
 
 export const PLAN_ORDER = ["free", "starter", "pro"];
+
+/*
+ * Launch gift: when paid plans go on sale, people who used Aequitas during
+ * early access get this plan free. (Applied by the account system once it
+ * exists; until then everyone has full access.)
+ */
+export const LAUNCH_GIFT_PLAN = "starter";
 
 export const PLANS = {
   free: {
@@ -19,7 +28,7 @@ export const PLANS = {
     priceLabel: "RM 0",
     priceNote: "Free for good",
     summary: "One property, fully tracked.",
-    limits: { properties: 1, documents: 10, rentListings: 3, rentSearches: 1 },
+    limits: { properties: 1, documents: 10, rentListings: 3, rentSearches: 1, goals: 1, shortlist: 3 },
     features: { taxExport: false, pdfReport: false, hideShareMark: false },
   },
   starter: {
@@ -28,7 +37,7 @@ export const PLANS = {
     priceLabel: "RM 79",
     priceNote: "One-time payment",
     summary: "Up to 3 properties, with tax and report tools.",
-    limits: { properties: 3, documents: 100, rentListings: 10, rentSearches: 5 },
+    limits: { properties: 3, documents: 100, rentListings: 10, rentSearches: 5, goals: 3, shortlist: 10 },
     features: { taxExport: true, pdfReport: true, hideShareMark: true },
   },
   pro: {
@@ -37,7 +46,7 @@ export const PLANS = {
     priceLabel: "RM 199",
     priceNote: "One-time payment",
     summary: "Unlimited properties and every tool.",
-    limits: { properties: Infinity, documents: Infinity, rentListings: Infinity, rentSearches: 30 },
+    limits: { properties: Infinity, documents: Infinity, rentListings: Infinity, rentSearches: 30, goals: Infinity, shortlist: Infinity },
     features: { taxExport: true, pdfReport: true, hideShareMark: true },
   },
 };
@@ -45,7 +54,8 @@ export const PLANS = {
 /*
  * Pro can also be paid for as a subscription instead of once. It unlocks
  * exactly what Pro does. When a subscription ends, the account goes back
- * to the Free limits for adding new items; nothing saved is lost.
+ * to the Free limits (or the launch gift's): nothing saved is lost, and
+ * properties over the limit become read-only.
  */
 export const PRO_SUBSCRIPTION = {
   id: "pro-subscription",
@@ -90,6 +100,9 @@ export const LIMITS = {
   rentListings: { name: "rent check listings", one: "listing", many: "listings" },
   // Automatic rent searches a month (coming with accounts; each search costs money to run).
   rentSearches: { name: "automatic rent searches", one: "search", many: "searches" },
+  goals: { name: "goals", one: "goal", many: "goals" },
+  // Buying: projects on the shortlist being compared.
+  shortlist: { name: "shortlisted projects", one: "project", many: "projects" },
 };
 
 // Rows for the plan comparison on the Plans page.
@@ -102,6 +115,7 @@ export const INCLUDED_IN_ALL = [
   "Loan instalment worked out for you",
   "Tax summary on screen",
   "Backups to a file you keep",
+  "Buying: what you can afford, and side-by-side comparison",
 ];
 
 export function getPlan(id) {

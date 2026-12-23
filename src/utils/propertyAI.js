@@ -22,7 +22,7 @@ export function generatePropertyAI(property){
 
         insights.push({
 
-            emoji:"📈",
+            icon:"trend",
 
             title:"Missing Market Value",
 
@@ -36,7 +36,7 @@ export function generatePropertyAI(property){
 
         insights.push({
 
-            emoji:"🏦",
+            icon:"bank",
 
             title:"Missing Interest Rate",
 
@@ -56,7 +56,7 @@ export function generatePropertyAI(property){
 
             insights.push({
 
-                emoji:"⚠️",
+                icon:"warning",
 
                 title:"Rental Yield",
 
@@ -68,7 +68,7 @@ export function generatePropertyAI(property){
 
             insights.push({
 
-                emoji:"✅",
+                icon:"check",
 
                 title:"Healthy Rental Yield",
 
@@ -84,7 +84,7 @@ export function generatePropertyAI(property){
 
         insights.push({
 
-            emoji:"📈",
+            icon:"trend",
 
             title:"Capital Appreciation",
 
@@ -98,7 +98,7 @@ export function generatePropertyAI(property){
 
         insights.push({
 
-            emoji:"💳",
+            icon:"card",
 
             title:"High Debt Ratio",
 
@@ -110,4 +110,4 @@ export function generatePropertyAI(property){
 
     return insights;
 
-}
+}

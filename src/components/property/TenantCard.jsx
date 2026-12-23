@@ -20,6 +20,7 @@ import {
   renewTenancy,
   saveTenancy,
 } from "../../utils/tenancies";
+import Icon from "../../components/icons/Icon";
 
 /*
  * Tenant — who is renting, the tenancy period, rent and deposits held,
@@ -274,7 +275,7 @@ export default function TenantCard({ property, onSaved }) {
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "flex-start" }}>
         <div>
           <div className="card-label">TENANT</div>
-          <h3 style={{ margin: "6px 0 0" }}>🔑 Tenant and deposits</h3>
+          <h3 style={{ margin: "6px 0 0" }}><Icon name="key" size="1.15em" className="icon-text" />Tenant and deposits</h3>
         </div>
         <StatusPill tone={pill.tone}>{pill.text}</StatusPill>
       </div>
@@ -460,6 +461,7 @@ export default function TenantCard({ property, onSaved }) {
         <div style={{ marginTop: 16, borderTop: "1px solid var(--color-border)", paddingTop: 12 }}>
           <button
             type="button"
+            data-view-only
             onClick={() => setShowHistory(!showHistory)}
             aria-expanded={showHistory}
             style={{ background: "none", border: "none", padding: 0, color: "var(--color-link)", fontWeight: 600, cursor: "pointer" }}

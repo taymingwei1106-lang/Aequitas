@@ -243,6 +243,75 @@ export const GUIDES = [
   },
 
   {
+    id: "extra-loan-payments",
+    category: "financing",
+    title: "Paying extra on your home loan: make it count",
+    summary:
+      "Extra money paid into a home loan only saves interest when the bank applies it to the principal. How that works for term, semi-flexi and full-flexi loans, and how to check it did.",
+    status: "draft",
+    lastChecked: "2026-12-23",
+    sections: {
+      overview: [
+        "Paying more than your instalment can take years off a loan, but only if the extra reduces the principal (the amount interest is charged on).",
+        "On many loans, money paid on top of the instalment is treated as an advance payment instead: it covers your next instalments and saves no interest.",
+        "Which one happens depends on your loan type and, often, on telling the bank what you want.",
+      ],
+      check: [
+        "Your loan type, from the letter of offer or product disclosure sheet: basic term, semi-flexi or full flexi (linked current account).",
+        "Whether extra payments go to principal automatically, or only when you instruct the bank (a form, a branch visit or a call).",
+        "Any minimum amount, notice period or fee for a principal reduction (partial prepayment).",
+        "The lock-in period: settling the whole loan within it usually costs a penalty, often 2% to 3% of the loan.",
+        "Whether money you put in can be taken back out (redraw), and the fee for doing so.",
+      ],
+      documents: [
+        "Letter of offer and product disclosure sheet for the loan.",
+        "Loan account number.",
+        "Your latest loan statement, to compare with the next one.",
+      ],
+      steps: [
+        "Find your loan type in the letter of offer.",
+        "Basic term loan: before paying, ask the bank to apply the extra as a principal reduction (partial prepayment). Without that instruction it is usually kept as advance payment for future instalments.",
+        "Semi-flexi loan: extra payments normally reduce the principal straight away. Confirm how your bank applies payments made from another bank's account.",
+        "Full flexi loan: put the extra into the linked account or flexi account. The balance there is offset against the loan, and can usually be withdrawn later.",
+        "If you pay from another bank (online transfer, cash deposit machine), tell your loan bank the money is for principal reduction. CIMB, for example, asks customers to notify it for such payments.",
+        "Check your next statement: the principal outstanding should fall by about the extra amount, not show as \"advance payment\".",
+        "Record the new balance in that month's Aequitas check-in, so your Debt-free goal uses the real figure.",
+      ],
+      confirm: [
+        "Your bank or financier, for how extra payments are applied to your account and any charges.",
+      ],
+      notes: [
+        "A principal reduction usually shortens the loan; some banks lower the instalment instead. Ask which one applies, since the Aequitas what-if assumes a shorter loan.",
+        "Flexi loans often carry a slightly higher rate than term loans, so the savings depend on how much extra you actually put in.",
+        "Keep an emergency fund before paying extra, especially on a basic term loan where the money can't be taken back out.",
+        "Islamic home financing uses \"profit\" instead of interest; ask how early payments and any ibra' (rebate) are handled.",
+      ],
+    },
+    sources: [
+      {
+        label: "CIMB — Property financing FAQ (advance payment vs principal reduction)",
+        url: "https://www.cimbpreferred.com.my/content/dam/cimb/personal/documents/loan-financing/property-financing/faq-property-financing.pdf",
+      },
+      {
+        label: "RinggitPlus — Housing loans in Malaysia: term, semi-flexi and full flexi",
+        url: "https://ringgitplus.com/en/home-loan/",
+      },
+      {
+        label: "iMoney — Basic term, semi-flexi and full-flexi home loans",
+        url: "https://www.imoney.my/articles/understanding-home-loan",
+      },
+      {
+        label: "iProperty — How to pay off your home loan faster",
+        url: "https://www.iproperty.com.my/guides/how-to-pay-off-home-loan-faster-in-malaysia-heres-ways-to-do-it-80416",
+      },
+      {
+        label: "StashAway — Should you pay off your home loan early in Malaysia?",
+        url: "https://www.stashaway.my/r/pay-off-home-loan-early-malaysia",
+      },
+    ],
+  },
+
+  {
     id: "rental-income-tax",
     category: "operations",
     title: "Declaring rental income to LHDN",

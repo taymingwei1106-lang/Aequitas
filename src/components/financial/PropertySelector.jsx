@@ -38,7 +38,7 @@ export default function PropertySelector({
                         key={property.id}
                         value={property.id}
                     >
-                        🏠 {property.name}
+                        {property.name}
                     </option>
                 ))}
             </select>

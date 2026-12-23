@@ -9,6 +9,7 @@ import { buildShareData } from "../utils/shareCard";
 import { downloadBlob } from "../utils/xlsxWriter";
 import usePlan from "../hooks/usePlan";
 import { cheapestPlanWith } from "../data/plans";
+import PageHeader from "../components/layout/PageHeader";
 
 /*
  * Share card — a portfolio snapshot made for screenshots and Instagram.
@@ -249,9 +250,8 @@ export default function ShareCard() {
   if (properties.length === 0) {
     return (
       <div>
-        <section className="page-header">
-          <h1 className="page-title">Share card</h1>
-        </section>
+        <PageHeader back={{ to: "/portfolio", label: "Portfolio" }} title="Share card" />
+        <div style={{ height: 24 }} />
         <Card>
           <h2>Nothing to share yet</h2>
           <p className="page-subtitle">Add a property and record a few monthly check-ins to build your card.</p>
@@ -265,17 +265,10 @@ export default function ShareCard() {
 
   return (
     <div>
-      <section className="page-header">
-        <Link to="/portfolio" className="page-subtitle">
-          ← Back to Portfolio
-        </Link>
-        <h1 className="page-title" style={{ marginTop: 12 }}>
-          Share card
-        </h1>
-        <p className="page-subtitle">
-          A snapshot of your portfolio to post or send. Hide the amounts to share percentages only.
-        </p>
-      </section>
+      <PageHeader back={{ to: "/portfolio", label: "Portfolio" }} title="Share card">
+        A snapshot of your portfolio to post or send. Hide the amounts to share percentages only.
+      </PageHeader>
+      <div style={{ height: 24 }} />
 
       <div className="share-layout">
         <div className="share-preview">

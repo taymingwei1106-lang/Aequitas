@@ -3,6 +3,8 @@ import { useState } from "react";
 import {
   FEATURES,
   formatLimit,
+  getPlan,
+  LAUNCH_GIFT_PLAN,
   INCLUDED_IN_ALL,
   PLAN_ORDER,
   PLANS,
@@ -11,6 +13,7 @@ import {
 } from "../data/plans";
 import usePlan from "../hooks/usePlan";
 import { setPlanPreview } from "../services/planStorage";
+import PageHeader from "../components/layout/PageHeader";
 
 /*
  * Plan comparison. Nothing is on sale yet: during early access everyone
@@ -51,6 +54,8 @@ function RentRows({ limits }) {
       <Row on>
         Automatic rent search: {formatLimit(limits.rentSearches, "rentSearches").toLowerCase()} a month (coming later)
       </Row>
+      <Row on>Goals tracked: {formatLimit(limits.goals, "goals").toLowerCase()}</Row>
+      <Row on>Buying shortlist: {formatLimit(limits.shortlist, "shortlist").toLowerCase()} to compare</Row>
     </>
   );
 }
@@ -204,14 +209,10 @@ export default function Plans() {
 
   return (
     <div className="page-container">
-      <section className="page-header">
-        <p className="page-subtitle">PLANS</p>
-        <h1 style={{ marginTop: 0 }}>Plans</h1>
-        <p className="page-subtitle">
-          Start free with one property. To track more and unlock the report and export tools, pay once and keep
-          it for life, or subscribe to Pro monthly or yearly.
-        </p>
-      </section>
+      <PageHeader back={{ to: "/settings", label: "Settings" }} title="Plans">
+        Start free with one property. To track more and unlock the report and export tools, pay once and keep it
+        for life, or subscribe to Pro monthly or yearly.
+      </PageHeader>
 
       <div
         role="status"
@@ -226,8 +227,10 @@ export default function Plans() {
       >
         {isEarlyAccess && (
           <>
-            <strong>You have full access during early access.</strong> Paid plans aren&apos;t on sale yet. When they
-            are, everything you&apos;ve already saved stays yours on any plan: limits only stop new items being added.
+            <strong>You have full access during early access.</strong> Paid plans aren&apos;t on sale yet. As a thank-you,
+            early-access users get {getPlan(LAUNCH_GIFT_PLAN).name} free when they launch. Your data is never hidden or
+            deleted: on a smaller plan, properties over the limit become read-only until you upgrade or choose which ones
+            to keep editing.
           </>
         )}
         {isPreview && (
